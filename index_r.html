@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Demo Viajaqui Colina</title>
+<meta name="claude:search" content="Demo de buscador de buses R232 en Chamisero. Se elige origen, destino, día y hora, y muestra qué recorrido sirve y su salida estimada. Fondo azul en degradado y detalles amarillos.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;800&display=swap">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--y:#e0a800;--s:#bcd6ee;--c:rgba(255,255,255,.08)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(165deg,#081a2e,#154876) fixed;color:#fff;font:16px/1.4 Overpass,system-ui,sans-serif}
+main{max-width:440px;margin:auto;padding:28px 20px}
+h1{margin:0 0 4px}p{margin:6px 0;color:var(--s)}
+label{display:block;margin-top:14px;color:var(--s);font-size:14px}
+select,input,button{width:100%;min-height:48px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:#12365a;color:#fff;font:700 16px Overpass,system-ui,sans-serif;padding:0 16px}
+button{margin-top:12px;cursor:pointer}
+[hidden]{display:none!important}
+#inicio{padding-top:10vh;text-align:center}
+#inicio h1{font:400 clamp(40px,12vw,56px)/1.1 Georgia,serif;margin-bottom:16px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:28px}
+.tiles button:last-child:nth-child(odd){grid-column:1/-1}
+#inicio .tiles button{margin:0;min-height:88px;border-radius:18px;background:var(--c);text-align:left;align-content:end;padding:14px}
+@media (prefers-reduced-motion:no-preference){#inicio>*{animation:in .5s both}#inicio p{animation-delay:.3s}.tiles{animation-delay:.6s!important}}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+#menu,#yo{width:auto;margin:0 0 16px}
+#yo{float:right}
+main{padding-bottom:110px!important}
+#fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);width:min(400px,calc(100% - 40px));min-height:60px;margin:0;font-size:19px;box-shadow:0 6px 24px #0009;z-index:1}
+nav{position:fixed;top:0;bottom:0;left:0;width:240px;padding:calc(env(safe-area-inset-top,0px) + 24px) 16px;background:#081a2e;box-shadow:4px 0 24px #0008;z-index:2}
+.go{background:var(--y);color:#082033}
+.row{display:flex;gap:10px}.row label{flex:1;min-width:0}
+article{background:var(--c);border-radius:20px;padding:16px;margin-top:14px}
+article.first{border:2px solid var(--y)}
+details{background:var(--c);border-radius:20px;margin-top:6px}
+article.first+details{border:2px solid var(--y)}
+summary{min-height:48px;padding:12px 16px;cursor:pointer;font-weight:700}
+summary .chip{margin-right:6px}
+details div{padding:0 16px 16px;font-weight:800;font-size:22px}
+.chip{display:inline-block;background:var(--y);color:#082033;border-radius:8px;padding:1px 10px;font-weight:800}
+.big{font-size:22px;font-weight:800;display:block;margin-top:8px}
+#map.full{position:fixed!important;inset:0;height:auto!important;margin:0!important;border-radius:0!important;z-index:1000!important}
+#cerrar{position:fixed;z-index:1001;right:12px;bottom:calc(32px + env(safe-area-inset-bottom,0px));width:auto;background:#081a2e}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#081a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Viajaqui demo">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+</head>
+<body>
+<main>
+<button id="menu" type="button" aria-expanded="false">☰ Menú</button>
+<button id="yo" type="button" data-s="perfil">Perfil</button>
+<nav id="nav" hidden>
+<button data-s="inicio">Inicio</button><button data-s="pagar">Pagar pasaje</button><button data-s="seg">Seguir mi bus</button><button data-s="buscar">Buscar bus</button><button data-s="horarios">Horarios</button><button data-s="saldo">Mi saldo</button><button data-s="fav">Favoritos</button><button data-s="alertas">Alertas</button>
+</nav>
+<button id="fab" class="go" type="button" data-s="pagar">Pagar pasaje</button>
+<section id="perfil" hidden><h1>Perfil</h1><p>Cuentas guardadas en este navegador. Es una simulación: no se conecta con Google.</p><div id="lista"></div>
+<label>Tu nombre<input id="nom2" autocomplete="off"></label><button id="crear2" type="button">Continuar con Google (simulado)</button></section>
+<section id="pagar" hidden><h1>Pagar pasaje</h1><article class="first"><p id="hola2"></p><span class="big" id="bal2"></span></article>
+<label>Valor del pasaje (ejemplo, no es la tarifa oficial)<input id="valor" type="number" min="1" step="1" value="1000" inputmode="numeric"></label>
+<button id="pay" class="go" type="button">Pagar con mi saldo (simulado)</button><article id="rec" role="status" hidden></article></section>
+<section id="seg" hidden><h1>Seguir mi bus</h1><p>Posición estimada con la hora de tu teléfono y los horarios. No es GPS y los buses del mapa son simulados.</p>
+<label>Recorrido y sentido<select id="sr"></select></label><label>Mi paradero<select id="sp"></select></label>
+<article class="first" role="status"><span class="big" id="eta"></span></article>
+<div id="map" aria-label="Mapa del recorrido" style="height:380px;margin-top:14px;border-radius:20px;background:#e8eaed;color:#202124;position:relative;z-index:0"></div>
+<div class="row"><button id="full" type="button">Pantalla completa</button><button id="centrar" type="button">Ver recorrido</button></div>
+<button id="simular" type="button">Admin: simular salida del bus</button><button id="avisar" type="button">Avisarme cuando esté cerca</button><button id="share" type="button">Compartir mi viaje</button><button id="lleno" type="button">Reportar bus lleno</button>
+<p id="smsg" role="status"></p><article id="linea"></article></section>
+<section id="inicio">
+<h1 id="saludo">Buenos días</h1>
+<p>¿Qué quieres hacer hoy?</p>
+<div class="tiles"><button data-s="seg">Seguir mi bus</button><button data-s="buscar">Buscar mi bus</button><button data-s="horarios">Ver horarios</button><button data-s="saldo">Cargar saldo</button><button data-s="fav">Mis favoritos</button><button data-s="alertas">Ver alertas</button></div>
+</section>
+<section id="buscar" hidden>
+<h1>¿Qué bus tomo?</h1>
+<p>Recorridos de Viajaqui en Colina</p>
+<label>Desde<select id="a"></select></label>
+<label>Hasta<select id="b"></select></label>
+<button id="swap" type="button">Invertir viaje</button>
+<button id="guardar" type="button">☆ Guardar este viaje</button><p id="gmsg" role="status"></p>
+<div class="row">
+<label>Día<select id="d"><option value="0">Lunes a viernes</option><option value="1">Sábado</option><option value="2">Domingo o festivo</option></select></label>
+<label>Hora<input id="t" type="time"></label>
+</div>
+<div id="out" aria-live="polite"></div>
+</section>
+<section id="horarios" hidden><h1>Horarios</h1><div id="hor"></div></section>
+<section id="saldo" hidden><h1>Mi saldo</h1>
+<div id="login"><p>Crea tu cuenta para cargar saldo. Es una simulación: no se conecta con Google ni pide tu correo o clave.</p>
+<label>Tu nombre<input id="nom" autocomplete="off"></label><button id="crear" type="button">Continuar con Google (simulado)</button></div>
+<div id="wallet" hidden>
+<article class="first"><p id="hola"></p><span class="big" id="bal"></span></article>
+<label>Cargar a<select id="quien"><option value="yo">Mi tarjeta</option><option value="otro">Otra persona</option></select></label>
+<label id="lo" hidden>Nombre de la otra persona<input id="otro" autocomplete="off"></label>
+<div class="row"><button data-m="1000">$1.000</button><button data-m="3000">$3.000</button><button data-m="5000">$5.000</button></div>
+<label>Monto<input id="monto" type="number" min="1" step="1" inputmode="numeric"></label>
+<button id="cargar" class="go" type="button">Cargar (simulado)</button>
+<p id="msg" role="status"></p>
+<h2>Historial de cargas</h2><div id="hist"><p>Aún no hay cargas.</p></div>
+<button id="salir" type="button">Cerrar sesión</button>
+</div></section>
+<section id="fav" hidden><h1>Favoritos</h1><p>Toca un viaje para buscarlo. Se guardan en este navegador.</p><div id="favs"></div></section>
+<section id="alertas" hidden><h1>Alertas</h1><p>Ejemplos inventados para la demo. No son avisos reales de Viajaqui.</p>
+<div id="avisos" tabindex="0" style="max-height:60vh;overflow-y:auto;overscroll-behavior:contain;padding-right:4px"></div></section>
+<p><small>Demo no oficial. Horarios y paraderos tomados de viajaqui.cl el 23 de diciembre de 2026. Las horas son estimadas a partir del primer bus y la frecuencia, suponiendo 3 minutos entre paraderos; en R230 y R232 desde Los Libertadores se supone hora punta de 7 a 9 y de 17 a 20. No es seguimiento en tiempo real. Tarifas: consultar en viajaqui.cl.</small></p>
+</main>
+<script>
+const base=["Los Libertadores","Outlet Buenaventura","Parque Industrial Los Libertadores"];
+const R=[
+{n:"R232",end:"Parque Chamisero",stops:["Tottus Chamisero","Alianza Francesa","Jumbo","Parque Chamisero"],
+out:[["06:00","21:00",30,60],["06:35","18:50",120],["07:35","19:35",120]],
+back:[["06:00","20:35",45],["07:35","20:35",60],["08:35","20:15",60]]}];
+const $=id=>document.getElementById(id);
+const min=s=>+s.slice(0,2)*60+ +s.slice(3);
+const hm=m=>String(m/60|0).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const all=[...new Set(R.flatMap(r=>r.stops))];
+for(const s of all){$("a").add(new Option(s));$("b").add(new Option(s))}
+$("a").value="Tottus Chamisero";$("b").value="Parque Chamisero";
+const now=new Date();$("t").value=hm(now.getHours()*60+now.getMinutes());
+$("d").value=now.getDay()==6?1:now.getDay()==0?2:0;
+function next([first,last,peak,valley],t,off){
+  let m=min(first);const end=min(last),l=[m];
+  while(m<end){const p=(m>=420&&m<540)||(m>=1020&&m<1200);m=Math.min(end,m+(valley&&!p?valley:peak));l.push(m)}
+  return l.map(x=>x+off).filter(x=>x>=t).slice(0,2);
+}
+function show(){
+  const a=$("a").value,b=$("b").value,t=$("t").value?min($("t").value):0;
+  if(a==b){$("out").innerHTML="<article>Elige un destino distinto del origen.</article>";return}
+  const list=R.filter(r=>r.stops.includes(a)&&r.stops.includes(b)).map(r=>{
+    const out=r.stops.indexOf(a)<r.stops.indexOf(b),h=(out?r.out:r.back)[$("d").value];
+    const i=r.stops.indexOf(a),off=3*(out?i:r.stops.length-1-i),[m,n]=next(h,t,off);
+    return{r,h,out,off,m,n}}).sort((x,y)=>(x.m??9999)-(y.m??9999));
+  if(!list.length){$("out").innerHTML="<article><b>No hay bus directo.</b><p>Por ahora la demo solo tiene el R232.</p></article>";return}
+  $("out").innerHTML=list.map((x,i)=>`<article class="${i==0&&x.m!=null?"first":""}"><span class="chip">${x.r.n}</span> hacia ${x.out?x.r.end:x.r.stops[0]}
+  <span class="big">${x.m==null?"No quedan buses hoy":(x.off?"Llega a ":"Sale de ")+a+" a las "+hm(x.m)}</span>
+  
+  <p>Desde ${x.out?x.r.stops[0]:x.r.end}. Primer bus ${x.h[0]}, último ${x.h[1]}. Cada ${x.h[2]}${x.h[3]?" a "+x.h[3]:""} min.</p><button type="button" data-t="${x.r.n}|${x.out?1:0}">Seguir este bus</button></article>${x.m==null?"":`<details><summary><span class="chip">${x.r.n}</span> Siguiente bus</summary><div>${x.n==null?"Es el último bus del día.":(x.off?"Llega a ":"Sale de ")+a+" a las "+hm(x.n)}</div></details>`}`).join("");
+}
+for(const i of["a","b","d","t"])$(i).addEventListener("input",show);
+$("swap").onclick=()=>{[$("a").value,$("b").value]=[$("b").value,$("a").value];show()};
+let user="";
+function greet(){const hh=new Date().getHours();
+$("saludo").textContent=(hh>=5&&hh<12?"Buenos días":hh>=12&&hh<20?"Buenas tardes":"Buenas noches")+(user?", "+user:"")}
+greet();setInterval(greet,60000);
+show();
+$("menu").onclick=()=>{const n=$("nav");n.hidden=!n.hidden;$("menu").setAttribute("aria-expanded",!n.hidden)};
+for(const x of document.querySelectorAll("[data-s]"))x.onclick=()=>{for(const s of document.querySelectorAll("section"))s.hidden=s.id!=x.dataset.s;$("fab").hidden=x.dataset.s!="inicio";$("nav").hidden=true;$("menu").setAttribute("aria-expanded",false)};
+const D=["Lunes a viernes","Sábado","Domingo o festivo"];
+$("hor").innerHTML=R.map(r=>[[r.stops[0],r.out],[r.end,r.back]].map(([o,h])=>`<article><span class="chip">${r.n}</span> desde ${o}${h.map((d,i)=>`<p><b>${D[i]}:</b> ${d[0]} a ${d[1]}, cada ${d[2]}${d[3]?" a "+d[3]:""} min</p>`).join("")}</article>`).join("")).join("");
+const fmt=n=>"$"+n.toLocaleString("es-CL"),KEY="viajaqui-demo";
+let db={cur:-1,p:[]};
+try{const g=JSON.parse(localStorage.getItem(KEY));
+  if(g&&g.p)db=g;else if(g&&g.user)db={cur:0,p:[{n:g.user,bal:g.bal||0,hist:g.hist||[]}]}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+const me=()=>db.p[db.cur];
+const el=(tag,txt)=>{const e=document.createElement(tag);e.textContent=txt;return e};
+function paint(){
+  const p=me();user=p?p.n:"";greet();
+  $("yo").textContent=p?p.n:"Perfil";
+  $("login").hidden=!!p;$("wallet").hidden=!p;
+  $("hola").textContent=$("hola2").textContent=p?"Saldo de prueba de "+p.n:"Crea o elige una cuenta en Perfil.";
+  $("bal").textContent=$("bal2").textContent=p?fmt(p.bal):"";
+  $("hist").replaceChildren(...(p&&p.hist.length?p.hist.map(([w,v,d])=>el("article",`${fmt(v)} · ${w} · ${d}`)):[el("p","Aún no hay movimientos.")]));
+  $("lista").replaceChildren(...db.p.map((q,i)=>{const b=el("button",q.n+(i==db.cur?" ✓":""));b.type="button";b.onclick=()=>{db.cur=i;$("rec").hidden=true;$("msg").textContent="";save();paint()};return b}));
+}
+function create(id){const n=$(id).value.trim();if(!n)return $(id).focus();
+  let i=db.p.findIndex(q=>q.n==n);if(i<0)i=db.p.push({n,bal:0,hist:[]})-1;
+  db.cur=i;$(id).value="";save();paint()}
+$("crear").onclick=()=>create("nom");$("crear2").onclick=()=>create("nom2");
+$("salir").onclick=()=>{db.cur=-1;$("rec").hidden=true;save();paint()};
+$("quien").onchange=()=>$("lo").hidden=$("quien").value!="otro";
+for(const x of document.querySelectorAll("[data-m]"))x.onclick=()=>$("monto").value=x.dataset.m;
+const stamp=()=>new Date().toLocaleString("es-CL");
+$("cargar").onclick=()=>{
+  const p=me(),m=Number($("monto").value),otro=$("quien").value=="otro",who=otro?$("otro").value.trim():"Mi tarjeta";
+  if(!Number.isInteger(m)||m<=0)return $("msg").textContent="Escribe un monto válido.";
+  if(!who)return $("msg").textContent="Escribe a quién le vas a cargar.";
+  if(!otro)p.bal+=m;
+  p.hist.unshift(["Carga a "+who,m,stamp()]);
+  $("msg").textContent="Carga simulada de "+fmt(m)+" lista.";$("monto").value="";save();paint();
+};
+$("pay").onclick=()=>{
+  const p=me(),m=Number($("valor").value),r=$("rec");r.hidden=false;
+  if(!p)return r.textContent="Primero crea o elige una cuenta en Perfil.";
+  if(!Number.isInteger(m)||m<=0)return r.textContent="Escribe un valor válido.";
+  if(m>p.bal)return r.textContent="Saldo insuficiente. Carga en Mi saldo desde el menú.";
+  p.bal-=m;const d=stamp();p.hist.unshift(["Pago de pasaje",-m,d]);save();paint();
+  r.textContent="✓ Pago simulado de "+fmt(m)+" · "+d;
+};
+paint();
+let path=[],pos=0,aviso=false,timer,sim=null;
+for(const r of R)for(const o of[1,0])$("sr").add(new Option(r.n+" → "+(o?r.end:r.stops[0]),r.n+"|"+o));
+// Coordenadas por sentido: ida (hacia Parque Chamisero) y vuelta (hacia Tottus).
+const P={"Tottus Chamisero":[-33.305402,-70.664886],"Alianza Francesa":[-33.319249,-70.651331],"Jumbo":[-33.322461,-70.646979],"Parque Chamisero":[-33.324437,-70.634083]};
+const V={...P,"Tottus Chamisero":[-33.305210,-70.664556],"Alianza Francesa":[-33.319686,-70.649963],"Jumbo":[-33.321467,-70.647113]};
+const coords=names=>names.map(n=>(names[0]=="Parque Chamisero"?V:P)[n]);
+// Curva suave de respaldo y, si responde el servicio de rutas, trazado por las calles.
+function curva(p){const o=[];for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],d=p[i+2]||c;
+  for(let j=0;j<20;j++){const t=j/20;o.push([0,1].map(k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t)))}}
+  o.push(p[p.length-1]);return o}
+function indices(g,pts){let from=0;return pts.map((p,i)=>{if(i==pts.length-1)return g.length-1;let best=from,m=1e9;
+  for(let j=from;j<g.length;j++){const d=(g[j][0]-p[0])**2+(g[j][1]-p[1])**2;if(d<m){m=d;best=j}}return from=best})}
+const rutas={};
+function ruta(names){const key=names.join();if(rutas[key])return rutas[key];
+  const pts=coords(names),g=curva(pts),o=rutas[key]={g,ix:indices(g,pts)};
+  fetch("https://router.project-osrm.org/route/v1/driving/"+pts.map(p=>p[1]+","+p[0]).join(";")+"?overview=full&geometries=geojson")
+   .then(r=>r.json()).then(j=>{o.g=j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);o.ix=indices(o.g,pts);sinRodeos(o,pts,names);drawn="";track()}).catch(()=>{});
+  return o}
+// Corta cada tramo al llegar al paradero (sin vueltas de más) y descarta rodeos.
+function cortar(t,a,b){const d=[];t.forEach((p,i)=>{const q=t[i+1];if(!q)return d.push(p);
+    const n=Math.max(1,Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/.0002));for(let j=0;j<n;j++)d.push([p[0]+(q[0]-p[0])*j/n,p[1]+(q[1]-p[1])*j/n])});
+  const dist=(p,c)=>Math.hypot(p[0]-c[0],(p[1]-c[1])*.84);
+  let e=d.findIndex(p=>dist(p,b)<.0007);
+  if(e<0)e=d.reduce((m,p,i)=>dist(p,b)<dist(d[m],b)?i:m,0);
+  return[a,...d.slice(1,e),b]}
+function sinRodeos(o,pts,names){const L2=a=>a.slice(1).reduce((t,p,i)=>t+Math.hypot(p[0]-a[i][0],p[1]-a[i][1]),0);
+  const g=[],ix=[0],vuelta=names[0]=="Parque Chamisero";
+  for(let i=0;i<pts.length-1;i++){let t=o.g.slice(o.ix[i],o.ix[i+1]+1);
+    t=cortar(t,pts[i],pts[i+1]);
+    if(!(vuelta&&i==0)&&L2(t)>2*L2([pts[i],pts[i+1]]))t=cortar([pts[i],pts[i+1]],pts[i],pts[i+1]);
+    g.push(...(i?t.slice(1):t));ix.push(g.length-1)}
+  o.g=g;o.ix=ix}
+function punto(o,pos){const k=Math.min(Math.floor(pos),o.ix.length-2),f=Math.min(1,pos-k),x=o.ix[k]+(o.ix[k+1]-o.ix[k])*f,i=Math.floor(x),p=o.g[i],q=o.g[i+1]||p;
+  return[p[0]+(q[0]-p[0])*(x-i),p[1]+(q[1]-p[1])*(x-i)]}
+let map,layer,buses,drawn="";
+if(window.L){map=L.map("map");L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+  layer=L.layerGroup().addTo(map);buses=L.layerGroup().addTo(map);new ResizeObserver(()=>{if($("map").clientWidth){map.invalidateSize();fit()}}).observe($("map"))}
+else $("map").textContent="No se pudo cargar el mapa. Revisa tu conexión.";
+function fit(){if(map&&path.length)map.fitBounds(coords(path),{padding:[20,20]})}
+function draw(me){
+  layer.clearLayers();
+  path.forEach((n,i)=>{const c=L.circleMarker(coords(path)[i],{radius:i==me?9:5,color:i==me?"#d93025":"#1a73e8",fillColor:"#fff",fillOpacity:1,weight:3}).addTo(layer);
+    c.bindTooltip(i==me?n+" (tu paradero)":n,{permanent:i==me,direction:"top"})});
+}
+function track(){
+  const[n,o]=$("sr").value.split("|"),r=R.find(q=>q.n==n),h=(o=="1"?r.out:r.back),d=new Date();
+  const day=d.getDay()==6?1:d.getDay()==0?2:0,now=d.getHours()*60+d.getMinutes()+d.getSeconds()/60;
+  const me=path.indexOf($("sp").value),arr=next(h[day],now,me*3)[0];
+  let run=arr!=null&&now>=arr-me*3,pos=run?(now-(arr-me*3))/3:0,left=arr==null?null:Math.ceil(arr-now);
+  $("eta").textContent=arr==null?"No quedan buses hoy":left<=0?"Tu bus está en el paradero":"El bus llegará a las "+hm(arr)+" (en "+left+" min)";
+  if(sim!=null){ // simulación de administrador: 20 segundos por tramo
+    run=true;pos=Math.min((Date.now()-sim)/20000,path.length-1);
+    if(o=="1"&&pos>=path.length-1){sim=Date.now();$("sr").value=n+"|0";setRoute($("sp").value);return}
+    const seg=Math.ceil(me*20-(Date.now()-sim)/1000);
+    $("eta").textContent="SIMULACIÓN: "+(seg>0?"el bus llega en "+seg+" s":pos<me+.15?"el bus está en tu paradero":"el bus ya pasó por tu paradero");
+  }
+  if(aviso&&run&&left<=6){$("smsg").textContent="🔔 Tu bus está cerca.";aviso=false;try{navigator.vibrate(300)}catch(e){}}
+  if(map){
+    const key=path.join()+me;if(key!=drawn){const nuevo=drawn.split("|")[0]!=key;draw(me);if(nuevo)fit();drawn=key}
+    buses.clearLayers();
+    if(arr!=null||sim!=null){const o=ruta(path),p=run?Math.min(pos,path.length-1):0;
+      const k=Math.min(Math.floor(p),o.ix.length-2),x=o.ix[k]+(o.ix[k+1]-o.ix[k])*(p-k),ll=punto(o,p),corte=Math.floor(x)+1;
+      L.polyline([ll,...o.g.slice(corte)],{color:"#1a73e8",weight:5,dashArray:"4 10"}).addTo(buses).bringToBack();
+      if(p>0)L.polyline([...o.g.slice(0,corte),ll],{color:"#1a73e8",weight:6}).addTo(buses).bringToBack();
+      L.marker(ll,{opacity:run?1:.6,icon:L.divIcon({className:"",html:'<div style="font-size:20px;background:#e0a800;border:3px solid #fff;border-radius:50%;width:34px;height:34px;text-align:center;line-height:28px">🚌</div>',iconSize:[34,34]})}).addTo(buses)}
+  }
+  const at=run?Math.round(pos):-1;
+  $("linea").innerHTML=path.map((t,i)=>`<p style="${i==at?"color:#e0a800;font-weight:800":""}">${i==at?"🚌":"●"} ${t}${i==me?" (tu paradero)":""}</p>`).join("");
+}
+$("centrar").onclick=fit;
+$("simular").onclick=()=>{sim=sim==null?Date.now():null;$("simular").textContent=sim==null?"Admin: simular salida del bus":"Detener simulación";
+  clearInterval(timer);track();timer=setInterval(track,sim==null?2000:500)};
+const cerrar=document.createElement("button");cerrar.id="cerrar";cerrar.type="button";cerrar.textContent="✕ Cerrar mapa";cerrar.hidden=true;document.body.append(cerrar);
+function completo(v){$("map").classList.toggle("full",v);cerrar.hidden=!v}
+$("full").onclick=()=>completo(true);cerrar.onclick=()=>completo(false);
+function restart(){aviso=false;$("smsg").textContent="";clearInterval(timer);track();timer=setInterval(track,sim==null?2000:500)}
+function setRoute(stop){
+  const[n,o]=$("sr").value.split("|"),r=R.find(q=>q.n==n);path=o=="1"?r.stops:[...r.stops].reverse();
+  $("sp").replaceChildren(...path.map(s=>new Option(s)));
+  $("sp").value=path.includes(stop)?stop:path[Math.min(6,path.length-1)];restart();
+}
+$("sr").onchange=()=>(sim=null,$("simular").textContent="Admin: simular salida del bus",0)||setRoute($("sp").value);$("sp").onchange=restart;
+$("out").addEventListener("click",e=>{const t=e.target.dataset.t;if(!t)return;$("sr").value=t;setRoute($("a").value);document.querySelector("[data-s=seg]").click();scrollTo(0,0)});
+$("avisar").onclick=()=>{aviso=true;$("smsg").textContent="Te avisaremos en esta pantalla cuando falten 6 minutos.";track()};
+$("share").onclick=async()=>{const t=`Voy en el ${$("sr").selectedOptions[0].text}. ${$("eta").textContent} a ${$("sp").value} (demo).`;
+  try{await navigator.clipboard.writeText(t);$("smsg").textContent="Copiado para pegar en un chat: "+t}catch(e){$("smsg").textContent="Copia este mensaje: "+t}};
+$("lleno").onclick=()=>$("smsg").textContent="Gracias. Reporte de bus lleno registrado (simulado).";
+let favs=[];try{favs=JSON.parse(localStorage.getItem("viajaqui-favs"))||[]}catch(e){}
+const keep=()=>{try{localStorage.setItem("viajaqui-favs",JSON.stringify(favs))}catch(e){}};
+favs=favs.filter(([a,b])=>all.includes(a)&&all.includes(b));
+function paintFavs(){
+  $("favs").replaceChildren(...(favs.length?favs.map(([a,b],i)=>{const c=document.createElement("article"),go=el("button",a+" → "+b),del=el("button","Quitar");go.type=del.type="button";
+    go.onclick=()=>{$("a").value=a;$("b").value=b;show();document.querySelector("[data-s=buscar]").click()};
+    del.onclick=()=>{favs.splice(i,1);keep();paintFavs()};c.append(go,del);return c}):[el("p","Aún no tienes favoritos. Guárdalos desde Buscar bus.")]));
+}
+$("guardar").onclick=()=>{const a=$("a").value,b=$("b").value;
+  if(a==b)return $("gmsg").textContent="Elige un destino distinto del origen.";
+  if(!favs.some(f=>f[0]==a&&f[1]==b)){favs.push([a,b]);keep();paintFavs()}
+  $("gmsg").textContent="★ Viaje guardado en Favoritos."};
+for(const i of["a","b"])$(i).addEventListener("input",()=>$("gmsg").textContent="");
+paintFavs();
+$("avisos").innerHTML=[
+["R232","Desvío temporal","Trabajos en la vía: algunos paraderos podrían cambiar.","23/12/2026 · 08:45"],
+["R230","Atraso estimado","Salidas con 10 minutos de retraso.","23/12/2026 · 07:20"],
+["General","Horario de festivo","El 25 de diciembre revisa el horario de festivos.","22/12/2026 · 18:00"],
+["R232","Alta demanda","Buses con mayor ocupación en hora punta.","22/12/2026 · 07:55"],
+["R230","Paradero provisorio","El paradero Esmeralda se traslada unos metros.","21/12/2026 · 12:10"],
+["R232","Servicio normalizado","El recorrido vuelve a su trazado habitual.","20/12/2026 · 16:30"],
+["General","Recuerda tu saldo","Revisa tu saldo antes de subir.","19/12/2026 · 09:00"]
+].filter(a=>a[0]!="R230").map(([r,t,d,f])=>`<article><span class="chip">${r}</span> <b>${t}</b><p>${d}</p><p><small>Publicada: ${f}</small></p></article>`).join("");
+setRoute("Tottus Chamisero");
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
