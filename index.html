@@ -210,8 +210,14 @@ const rutas={};
 function ruta(names){const key=names.join();if(rutas[key])return rutas[key];
   const pts=coords(names),g=curva(pts),o=rutas[key]={g,ix:indices(g,pts)};
   fetch("https://router.project-osrm.org/route/v1/driving/"+pts.map(p=>p[1]+","+p[0]).join(";")+"?overview=full&geometries=geojson")
-   .then(r=>r.json()).then(j=>{o.g=j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);o.ix=indices(o.g,pts);drawn="";track()}).catch(()=>{});
+   .then(r=>r.json()).then(j=>{o.g=j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);o.ix=indices(o.g,pts);sinRodeos(o,pts);drawn="";track()}).catch(()=>{});
   return o}
+function sinRodeos(o,pts){const L2=a=>a.slice(1).reduce((t,p,i)=>t+Math.hypot(p[0]-a[i][0],p[1]-a[i][1]),0);
+  const g=[],ix=[0];
+  for(let i=0;i<pts.length-1;i++){let t=o.g.slice(o.ix[i],o.ix[i+1]+1);
+    if(t.length<2||L2(t)>1.6*L2([pts[i],pts[i+1]]))t=[pts[i],pts[i+1]];
+    g.push(...(i?t.slice(1):t));ix.push(g.length-1)}
+  o.g=g;o.ix=ix}
 function punto(o,pos){const k=Math.min(Math.floor(pos),o.ix.length-2),f=Math.min(1,pos-k),x=o.ix[k]+(o.ix[k+1]-o.ix[k])*f,i=Math.floor(x),p=o.g[i],q=o.g[i+1]||p;
   return[p[0]+(q[0]-p[0])*(x-i),p[1]+(q[1]-p[1])*(x-i)]}
 let map,layer,buses,drawn="";
@@ -221,8 +227,6 @@ else $("map").textContent="No se pudo cargar el mapa. Revisa tu conexión.";
 function fit(){if(map&&path.length)map.fitBounds(coords(path),{padding:[20,20]})}
 function draw(me){
   layer.clearLayers();
-  L.polyline(ruta([...path].reverse()).g,{color:"#5f6368",weight:4,opacity:.7,dashArray:"6 8"}).addTo(layer);
-  L.polyline(ruta(path).g,{color:"#1a73e8",weight:6,lineJoin:"round"}).addTo(layer);
   path.forEach((n,i)=>{const c=L.circleMarker(coords(path)[i],{radius:i==me?9:5,color:i==me?"#d93025":"#1a73e8",fillColor:"#fff",fillOpacity:1,weight:3}).addTo(layer);
     c.bindTooltip(i==me?n+" (tu paradero)":n,{permanent:i==me,direction:"top"})});
 }
@@ -231,15 +235,16 @@ function track(){
   const day=d.getDay()==6?1:d.getDay()==0?2:0,now=d.getHours()*60+d.getMinutes()+d.getSeconds()/60;
   const me=path.indexOf($("sp").value),arr=next(h[day],now,me*3)[0];
   const run=arr!=null&&now>=arr-me*3,pos=run?(now-(arr-me*3))/3:0,left=arr==null?null:Math.ceil(arr-now);
-  $("eta").textContent=arr==null?"No quedan buses hoy":!run?"Sale del terminal a las "+hm(arr-me*3):left<=0?"Tu bus está en el paradero":"Llega en "+left+" min ("+hm(arr)+")";
+  $("eta").textContent=arr==null?"No quedan buses hoy":left<=0?"Tu bus está en el paradero":"El bus llegará a las "+hm(arr)+" (en "+left+" min)";
   if(aviso&&run&&left<=6){$("smsg").textContent="🔔 Tu bus está cerca.";aviso=false;try{navigator.vibrate(300)}catch(e){}}
   if(map){
     const key=path.join()+me;if(key!=drawn){const nuevo=drawn.split("|")[0]!=key;draw(me);if(nuevo)fit();drawn=key}
     buses.clearLayers();
-    for(const d of[1,0]){const st=d?r.stops:[...r.stops].reverse(),dur=3*(st.length-1),dep=next((d?r.out:r.back)[day],now-dur,0)[0];
-      if(dep==null)continue;const espera=dep>now,ll=punto(ruta(st),espera?0:(now-dep)/3);
-      L.marker(ll,{opacity:espera?.6:1,icon:L.divIcon({className:"",html:'<div style="font-size:20px;background:'+(d?"#e0a800":"#bcd6ee")+';border:3px solid #fff;border-radius:50%;width:34px;height:34px;text-align:center;line-height:28px">🚌</div>',iconSize:[34,34]})})
-       .bindTooltip(r.n+" → "+st[st.length-1]+(espera?" · sale "+hm(dep):"")).addTo(buses)}
+    if(arr!=null){const o=ruta(path),p=run?Math.min(pos,path.length-1):0;
+      const k=Math.min(Math.floor(p),o.ix.length-2),x=o.ix[k]+(o.ix[k+1]-o.ix[k])*(p-k),ll=punto(o,p),corte=Math.floor(x)+1;
+      L.polyline([ll,...o.g.slice(corte)],{color:"#1a73e8",weight:5,dashArray:"4 10"}).addTo(buses).bringToBack();
+      if(p>0)L.polyline([...o.g.slice(0,corte),ll],{color:"#1a73e8",weight:6}).addTo(buses).bringToBack();
+      L.marker(ll,{opacity:run?1:.6,icon:L.divIcon({className:"",html:'<div style="font-size:20px;background:#e0a800;border:3px solid #fff;border-radius:50%;width:34px;height:34px;text-align:center;line-height:28px">🚌</div>',iconSize:[34,34]})}).addTo(buses)}
   }
   const at=run?Math.round(pos):-1;
   $("linea").innerHTML=path.map((t,i)=>`<p style="${i==at?"color:#e0a800;font-weight:800":""}">${i==at?"🚌":"●"} ${t}${i==me?" (tu paradero)":""}</p>`).join("");
