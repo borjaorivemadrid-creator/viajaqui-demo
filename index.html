@@ -196,7 +196,10 @@ $("pay").onclick=()=>{
 paint();
 let path=[],pos=0,aviso=false,timer;
 for(const r of R)for(const o of[1,0])$("sr").add(new Option(r.n+" → "+(o?r.end:r.stops[0]),r.n+"|"+o));
-const P={"Tottus Chamisero":[-33.303684,-70.666753],"Alianza Francesa":[-33.319101,-70.652030],"Jumbo":[-33.320930,-70.646064],"Parque Chamisero":[-33.320787,-70.623466]};
+// Coordenadas por sentido: ida (hacia Parque Chamisero) y vuelta (hacia Tottus).
+const P={"Tottus Chamisero":[-33.305402,-70.664886],"Alianza Francesa":[-33.319249,-70.651331],"Jumbo":[-33.322461,-70.646979],"Parque Chamisero":[-33.324437,-70.634083]};
+const V={...P,"Tottus Chamisero":[-33.305210,-70.664556],"Alianza Francesa":[-33.319686,-70.649963],"Jumbo":[-33.321467,-70.647113]};
+const coords=names=>names.map(n=>(names[0]=="Parque Chamisero"?V:P)[n]);
 // Curva suave de respaldo y, si responde el servicio de rutas, trazado por las calles.
 function curva(p){const o=[];for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],d=p[i+2]||c;
   for(let j=0;j<20;j++){const t=j/20;o.push([0,1].map(k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t)))}}
@@ -205,7 +208,7 @@ function indices(g,pts){let from=0;return pts.map((p,i)=>{if(i==pts.length-1)ret
   for(let j=from;j<g.length;j++){const d=(g[j][0]-p[0])**2+(g[j][1]-p[1])**2;if(d<m){m=d;best=j}}return from=best})}
 const rutas={};
 function ruta(names){const key=names.join();if(rutas[key])return rutas[key];
-  const pts=names.map(n=>P[n]),g=curva(pts),o=rutas[key]={g,ix:indices(g,pts)};
+  const pts=coords(names),g=curva(pts),o=rutas[key]={g,ix:indices(g,pts)};
   fetch("https://router.project-osrm.org/route/v1/driving/"+pts.map(p=>p[1]+","+p[0]).join(";")+"?overview=full&geometries=geojson")
    .then(r=>r.json()).then(j=>{o.g=j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);o.ix=indices(o.g,pts);drawn="";track()}).catch(()=>{});
   return o}
@@ -215,11 +218,12 @@ let map,layer,buses,drawn="";
 if(window.L){map=L.map("map");L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
   layer=L.layerGroup().addTo(map);buses=L.layerGroup().addTo(map);new ResizeObserver(()=>{if($("map").clientWidth){map.invalidateSize();fit()}}).observe($("map"))}
 else $("map").textContent="No se pudo cargar el mapa. Revisa tu conexión.";
-function fit(){if(map&&path.length)map.fitBounds(path.map(n=>P[n]),{padding:[20,20]})}
+function fit(){if(map&&path.length)map.fitBounds(coords(path),{padding:[20,20]})}
 function draw(me){
   layer.clearLayers();
+  L.polyline(ruta([...path].reverse()).g,{color:"#5f6368",weight:4,opacity:.7,dashArray:"6 8"}).addTo(layer);
   L.polyline(ruta(path).g,{color:"#1a73e8",weight:6,lineJoin:"round"}).addTo(layer);
-  path.forEach((n,i)=>{const c=L.circleMarker(P[n],{radius:i==me?9:5,color:i==me?"#d93025":"#1a73e8",fillColor:"#fff",fillOpacity:1,weight:3}).addTo(layer);
+  path.forEach((n,i)=>{const c=L.circleMarker(coords(path)[i],{radius:i==me?9:5,color:i==me?"#d93025":"#1a73e8",fillColor:"#fff",fillOpacity:1,weight:3}).addTo(layer);
     c.bindTooltip(i==me?n+" (tu paradero)":n,{permanent:i==me,direction:"top"})});
 }
 function track(){
