@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Demo Viajaqui Colina</title>
-<meta name="claude:search" content="Demo de buscador de buses R230 y R232 de Colina. Se elige origen, destino, día y hora, y muestra qué recorrido sirve y su salida estimada. Fondo azul en degradado y detalles amarillos.">
+<meta name="claude:search" content="Demo de buscador de buses R232 en Chamisero. Se elige origen, destino, día y hora, y muestra qué recorrido sirve y su salida estimada. Fondo azul en degradado y detalles amarillos.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;800&display=swap">
 <style>
 :root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--y:#e0a800;--s:#bcd6ee;--c:rgba(255,255,255,.08)}
@@ -39,6 +39,8 @@ summary .chip{margin-right:6px}
 details div{padding:0 16px 16px;font-weight:800;font-size:22px}
 .chip{display:inline-block;background:var(--y);color:#082033;border-radius:8px;padding:1px 10px;font-weight:800}
 .big{font-size:22px;font-weight:800;display:block;margin-top:8px}
+#map.full{position:fixed!important;inset:0;height:auto!important;margin:0!important;border-radius:0!important;z-index:1000!important}
+#cerrar{position:fixed;z-index:1001;right:12px;bottom:calc(32px + env(safe-area-inset-bottom,0px));width:auto;background:#081a2e}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -63,11 +65,11 @@ details div{padding:0 16px 16px;font-weight:800;font-size:22px}
 <section id="pagar" hidden><h1>Pagar pasaje</h1><article class="first"><p id="hola2"></p><span class="big" id="bal2"></span></article>
 <label>Valor del pasaje (ejemplo, no es la tarifa oficial)<input id="valor" type="number" min="1" step="1" value="1000" inputmode="numeric"></label>
 <button id="pay" class="go" type="button">Pagar con mi saldo (simulado)</button><article id="rec" role="status" hidden></article></section>
-<section id="seg" hidden><h1>Seguir mi bus</h1><p>Posición estimada con la hora de tu teléfono y los horarios. No es GPS y las ubicaciones de los paraderos son aproximadas y las líneas no siguen las calles.</p>
+<section id="seg" hidden><h1>Seguir mi bus</h1><p>Posición estimada con la hora de tu teléfono y los horarios. No es GPS y los buses del mapa son simulados.</p>
 <label>Recorrido y sentido<select id="sr"></select></label><label>Mi paradero<select id="sp"></select></label>
 <article class="first" role="status"><span class="big" id="eta"></span></article>
 <div id="map" aria-label="Mapa del recorrido" style="height:380px;margin-top:14px;border-radius:20px;background:#e8eaed;color:#202124;position:relative;z-index:0"></div>
-<button id="centrar" type="button">Ver recorrido completo</button>
+<div class="row"><button id="full" type="button">Pantalla completa</button><button id="centrar" type="button">Ver recorrido</button></div>
 <button id="avisar" type="button">Avisarme cuando esté cerca</button><button id="share" type="button">Compartir mi viaje</button><button id="lleno" type="button">Reportar bus lleno</button>
 <p id="smsg" role="status"></p><article id="linea"></article></section>
 <section id="inicio">
@@ -111,10 +113,7 @@ details div{padding:0 16px 16px;font-weight:800;font-size:22px}
 <script>
 const base=["Los Libertadores","Outlet Buenaventura","Parque Industrial Los Libertadores"];
 const R=[
-{n:"R230",end:"Peldehue",stops:[...base,"El Algarrobal","Santa Inés","Santa Cecilia","San José","San Jaime","Regimiento Artillería","Estancia Liray","Municipalidad de Colina","Aconcagua","Villa Cordillera","Valle Verde","Esmeralda","Peldehue"],
-out:[["06:05","20:40",20,45],["06:30","20:30",120],["07:30","19:30",120]],
-back:[["06:00","22:00",30],["08:00","20:45",45],["08:45","20:45",45]]},
-{n:"R232",end:"Piedra Roja",stops:[...base,"Las Canteras","El Alba 1","El Alba 3","Tottus Chamisero","Alianza Francesa","Jumbo","Parque Chamisero","Clínica Alemana","Copec","Polo Manquehue","Hacienda Chicureo","Laguna Piedra Roja","Los Portones","La Fuente","Los Candiles","Canquén","El Sendero","Piedra Roja"],
+{n:"R232",end:"Parque Chamisero",stops:["Tottus Chamisero","Alianza Francesa","Jumbo","Parque Chamisero"],
 out:[["06:00","21:00",30,60],["06:35","18:50",120],["07:35","19:35",120]],
 back:[["06:00","20:35",45],["07:35","20:35",60],["08:35","20:15",60]]}];
 const $=id=>document.getElementById(id);
@@ -122,7 +121,7 @@ const min=s=>+s.slice(0,2)*60+ +s.slice(3);
 const hm=m=>String(m/60|0).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 const all=[...new Set(R.flatMap(r=>r.stops))];
 for(const s of all){$("a").add(new Option(s));$("b").add(new Option(s))}
-$("a").value="Tottus Chamisero";$("b").value="Los Libertadores";
+$("a").value="Tottus Chamisero";$("b").value="Parque Chamisero";
 const now=new Date();$("t").value=hm(now.getHours()*60+now.getMinutes());
 $("d").value=now.getDay()==6?1:now.getDay()==0?2:0;
 function next([first,last,peak,valley],t,off){
@@ -137,11 +136,11 @@ function show(){
     const out=r.stops.indexOf(a)<r.stops.indexOf(b),h=(out?r.out:r.back)[$("d").value];
     const i=r.stops.indexOf(a),off=3*(out?i:r.stops.length-1-i),[m,n]=next(h,t,off);
     return{r,h,out,off,m,n}}).sort((x,y)=>(x.m??9999)-(y.m??9999));
-  if(!list.length){$("out").innerHTML="<article><b>No hay bus directo.</b><p>Puedes combinar R230 y R232 cambiando en Parque Industrial Los Libertadores.</p></article>";return}
-  $("out").innerHTML=list.map((x,i)=>`<article class="${i==0&&x.m!=null?"first":""}"><span class="chip">${x.r.n}</span> hacia ${x.out?x.r.end:"Los Libertadores"}
+  if(!list.length){$("out").innerHTML="<article><b>No hay bus directo.</b><p>Por ahora la demo solo tiene el R232.</p></article>";return}
+  $("out").innerHTML=list.map((x,i)=>`<article class="${i==0&&x.m!=null?"first":""}"><span class="chip">${x.r.n}</span> hacia ${x.out?x.r.end:x.r.stops[0]}
   <span class="big">${x.m==null?"No quedan buses hoy":(x.off?"Llega a ":"Sale de ")+a+" a las "+hm(x.m)}</span>
   
-  <p>Desde ${x.out?"Los Libertadores":x.r.end}. Primer bus ${x.h[0]}, último ${x.h[1]}. Cada ${x.h[2]}${x.h[3]?" a "+x.h[3]:""} min.</p><button type="button" data-t="${x.r.n}|${x.out?1:0}">Seguir este bus</button></article>${x.m==null?"":`<details><summary><span class="chip">${x.r.n}</span> Siguiente bus</summary><div>${x.n==null?"Es el último bus del día.":(x.off?"Llega a ":"Sale de ")+a+" a las "+hm(x.n)}</div></details>`}`).join("");
+  <p>Desde ${x.out?x.r.stops[0]:x.r.end}. Primer bus ${x.h[0]}, último ${x.h[1]}. Cada ${x.h[2]}${x.h[3]?" a "+x.h[3]:""} min.</p><button type="button" data-t="${x.r.n}|${x.out?1:0}">Seguir este bus</button></article>${x.m==null?"":`<details><summary><span class="chip">${x.r.n}</span> Siguiente bus</summary><div>${x.n==null?"Es el último bus del día.":(x.off?"Llega a ":"Sale de ")+a+" a las "+hm(x.n)}</div></details>`}`).join("");
 }
 for(const i of["a","b","d","t"])$(i).addEventListener("input",show);
 $("swap").onclick=()=>{[$("a").value,$("b").value]=[$("b").value,$("a").value];show()};
@@ -153,7 +152,7 @@ show();
 $("menu").onclick=()=>{const n=$("nav");n.hidden=!n.hidden;$("menu").setAttribute("aria-expanded",!n.hidden)};
 for(const x of document.querySelectorAll("[data-s]"))x.onclick=()=>{for(const s of document.querySelectorAll("section"))s.hidden=s.id!=x.dataset.s;$("fab").hidden=x.dataset.s!="inicio";$("nav").hidden=true;$("menu").setAttribute("aria-expanded",false)};
 const D=["Lunes a viernes","Sábado","Domingo o festivo"];
-$("hor").innerHTML=R.map(r=>[["Los Libertadores",r.out],[r.end,r.back]].map(([o,h])=>`<article><span class="chip">${r.n}</span> desde ${o}${h.map((d,i)=>`<p><b>${D[i]}:</b> ${d[0]} a ${d[1]}, cada ${d[2]}${d[3]?" a "+d[3]:""} min</p>`).join("")}</article>`).join("")).join("");
+$("hor").innerHTML=R.map(r=>[[r.stops[0],r.out],[r.end,r.back]].map(([o,h])=>`<article><span class="chip">${r.n}</span> desde ${o}${h.map((d,i)=>`<p><b>${D[i]}:</b> ${d[0]} a ${d[1]}, cada ${d[2]}${d[3]?" a "+d[3]:""} min</p>`).join("")}</article>`).join("")).join("");
 const fmt=n=>"$"+n.toLocaleString("es-CL"),KEY="viajaqui-demo";
 let db={cur:-1,p:[]};
 try{const g=JSON.parse(localStorage.getItem(KEY));
@@ -196,21 +195,30 @@ $("pay").onclick=()=>{
 };
 paint();
 let path=[],pos=0,aviso=false,timer;
-for(const r of R)for(const o of[1,0])$("sr").add(new Option(r.n+" → "+(o?r.end:"Los Libertadores"),r.n+"|"+o));
-// Ubicaciones APROXIMADAS: puntos de referencia; los demás paraderos se interpolan.
-const P={"Los Libertadores":[-33.3665,-70.6865],"Outlet Buenaventura":[-33.3540,-70.6990],"Parque Industrial Los Libertadores":[-33.3150,-70.6980],
-"El Algarrobal":[-33.2700,-70.6950],"Municipalidad de Colina":[-33.2020,-70.6750],"Peldehue":[-33.1300,-70.6700],
-"Las Canteras":[-33.3000,-70.6850],"Tottus Chamisero":[-33.2900,-70.6700],"Clínica Alemana":[-33.2850,-70.6450],"Hacienda Chicureo":[-33.2780,-70.6300],"Piedra Roja":[-33.2650,-70.6050]};
-for(const r of R){let a=0;r.stops.forEach((n,i)=>{if(!P[n]||i==0)return;const A=P[r.stops[a]],B=P[n];
-  for(let j=a+1;j<i;j++){const f=(j-a)/(i-a);P[r.stops[j]]??=[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f]}a=i})}
-let map,layer,busM,drawn="";
+for(const r of R)for(const o of[1,0])$("sr").add(new Option(r.n+" → "+(o?r.end:r.stops[0]),r.n+"|"+o));
+const P={"Tottus Chamisero":[-33.303684,-70.666753],"Alianza Francesa":[-33.319101,-70.652030],"Jumbo":[-33.320930,-70.646064],"Parque Chamisero":[-33.320787,-70.623466]};
+// Curva suave de respaldo y, si responde el servicio de rutas, trazado por las calles.
+function curva(p){const o=[];for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],d=p[i+2]||c;
+  for(let j=0;j<20;j++){const t=j/20;o.push([0,1].map(k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t)))}}
+  o.push(p[p.length-1]);return o}
+function indices(g,pts){let from=0;return pts.map((p,i)=>{if(i==pts.length-1)return g.length-1;let best=from,m=1e9;
+  for(let j=from;j<g.length;j++){const d=(g[j][0]-p[0])**2+(g[j][1]-p[1])**2;if(d<m){m=d;best=j}}return from=best})}
+const rutas={};
+function ruta(names){const key=names.join();if(rutas[key])return rutas[key];
+  const pts=names.map(n=>P[n]),g=curva(pts),o=rutas[key]={g,ix:indices(g,pts)};
+  fetch("https://router.project-osrm.org/route/v1/driving/"+pts.map(p=>p[1]+","+p[0]).join(";")+"?overview=full&geometries=geojson")
+   .then(r=>r.json()).then(j=>{o.g=j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);o.ix=indices(o.g,pts);drawn="";track()}).catch(()=>{});
+  return o}
+function punto(o,pos){const k=Math.min(Math.floor(pos),o.ix.length-2),f=Math.min(1,pos-k),x=o.ix[k]+(o.ix[k+1]-o.ix[k])*f,i=Math.floor(x),p=o.g[i],q=o.g[i+1]||p;
+  return[p[0]+(q[0]-p[0])*(x-i),p[1]+(q[1]-p[1])*(x-i)]}
+let map,layer,buses,drawn="";
 if(window.L){map=L.map("map");L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
-  layer=L.layerGroup().addTo(map);new ResizeObserver(()=>{if($("map").clientWidth){map.invalidateSize();fit()}}).observe($("map"))}
+  layer=L.layerGroup().addTo(map);buses=L.layerGroup().addTo(map);new ResizeObserver(()=>{if($("map").clientWidth){map.invalidateSize();fit()}}).observe($("map"))}
 else $("map").textContent="No se pudo cargar el mapa. Revisa tu conexión.";
 function fit(){if(map&&path.length)map.fitBounds(path.map(n=>P[n]),{padding:[20,20]})}
 function draw(me){
-  layer.clearLayers();busM=null;
-  L.polyline(path.map(n=>P[n]),{color:"#1a73e8",weight:6}).addTo(layer);
+  layer.clearLayers();
+  L.polyline(ruta(path).g,{color:"#1a73e8",weight:6,lineJoin:"round"}).addTo(layer);
   path.forEach((n,i)=>{const c=L.circleMarker(P[n],{radius:i==me?9:5,color:i==me?"#d93025":"#1a73e8",fillColor:"#fff",fillOpacity:1,weight:3}).addTo(layer);
     c.bindTooltip(i==me?n+" (tu paradero)":n,{permanent:i==me,direction:"top"})});
 }
@@ -222,15 +230,20 @@ function track(){
   $("eta").textContent=arr==null?"No quedan buses hoy":!run?"Sale del terminal a las "+hm(arr-me*3):left<=0?"Tu bus está en el paradero":"Llega en "+left+" min ("+hm(arr)+")";
   if(aviso&&run&&left<=6){$("smsg").textContent="🔔 Tu bus está cerca.";aviso=false;try{navigator.vibrate(300)}catch(e){}}
   if(map){
-    const key=path.join()+me;if(key!=drawn){draw(me);drawn=key;fit()}
-    if(run){const k=Math.min(Math.floor(pos),path.length-1),p=P[path[k]],q=P[path[Math.min(k+1,path.length-1)]],f=Math.min(1,pos-k),ll=[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f];
-      busM??=L.marker(ll,{icon:L.divIcon({className:"",html:'<div style="font-size:24px;background:#e0a800;border:3px solid #fff;border-radius:50%;width:38px;height:38px;text-align:center;line-height:32px">🚌</div>',iconSize:[38,38]})}).addTo(layer);busM.setLatLng(ll)}
-    else if(busM){layer.removeLayer(busM);busM=null}
+    const key=path.join()+me;if(key!=drawn){const nuevo=drawn.split("|")[0]!=key;draw(me);if(nuevo)fit();drawn=key}
+    buses.clearLayers();
+    for(const d of[1,0]){const st=d?r.stops:[...r.stops].reverse(),dur=3*(st.length-1),dep=next((d?r.out:r.back)[day],now-dur,0)[0];
+      if(dep==null)continue;const espera=dep>now,ll=punto(ruta(st),espera?0:(now-dep)/3);
+      L.marker(ll,{opacity:espera?.6:1,icon:L.divIcon({className:"",html:'<div style="font-size:20px;background:'+(d?"#e0a800":"#bcd6ee")+';border:3px solid #fff;border-radius:50%;width:34px;height:34px;text-align:center;line-height:28px">🚌</div>',iconSize:[34,34]})})
+       .bindTooltip(r.n+" → "+st[st.length-1]+(espera?" · sale "+hm(dep):"")).addTo(buses)}
   }
   const at=run?Math.round(pos):-1;
   $("linea").innerHTML=path.map((t,i)=>`<p style="${i==at?"color:#e0a800;font-weight:800":""}">${i==at?"🚌":"●"} ${t}${i==me?" (tu paradero)":""}</p>`).join("");
 }
 $("centrar").onclick=fit;
+const cerrar=document.createElement("button");cerrar.id="cerrar";cerrar.type="button";cerrar.textContent="✕ Cerrar mapa";cerrar.hidden=true;document.body.append(cerrar);
+function completo(v){$("map").classList.toggle("full",v);cerrar.hidden=!v}
+$("full").onclick=()=>completo(true);cerrar.onclick=()=>completo(false);
 function restart(){aviso=false;$("smsg").textContent="";clearInterval(timer);track();timer=setInterval(track,2000)}
 function setRoute(stop){
   const[n,o]=$("sr").value.split("|"),r=R.find(q=>q.n==n);path=o=="1"?r.stops:[...r.stops].reverse();
@@ -245,6 +258,7 @@ $("share").onclick=async()=>{const t=`Voy en el ${$("sr").selectedOptions[0].tex
 $("lleno").onclick=()=>$("smsg").textContent="Gracias. Reporte de bus lleno registrado (simulado).";
 let favs=[];try{favs=JSON.parse(localStorage.getItem("viajaqui-favs"))||[]}catch(e){}
 const keep=()=>{try{localStorage.setItem("viajaqui-favs",JSON.stringify(favs))}catch(e){}};
+favs=favs.filter(([a,b])=>all.includes(a)&&all.includes(b));
 function paintFavs(){
   $("favs").replaceChildren(...(favs.length?favs.map(([a,b],i)=>{const c=document.createElement("article"),go=el("button",a+" → "+b),del=el("button","Quitar");go.type=del.type="button";
     go.onclick=()=>{$("a").value=a;$("b").value=b;show();document.querySelector("[data-s=buscar]").click()};
@@ -264,7 +278,7 @@ $("avisos").innerHTML=[
 ["R230","Paradero provisorio","El paradero Esmeralda se traslada unos metros.","21/12/2026 · 12:10"],
 ["R232","Servicio normalizado","El recorrido vuelve a su trazado habitual.","20/12/2026 · 16:30"],
 ["General","Recuerda tu saldo","Revisa tu saldo antes de subir.","19/12/2026 · 09:00"]
-].map(([r,t,d,f])=>`<article><span class="chip">${r}</span> <b>${t}</b><p>${d}</p><p><small>Publicada: ${f}</small></p></article>`).join("");
+].filter(a=>a[0]!="R230").map(([r,t,d,f])=>`<article><span class="chip">${r}</span> <b>${t}</b><p>${d}</p><p><small>Publicada: ${f}</small></p></article>`).join("");
 setRoute("Tottus Chamisero");
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
