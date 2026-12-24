@@ -70,7 +70,7 @@ details div{padding:0 16px 16px;font-weight:800;font-size:22px}
 <article class="first" role="status"><span class="big" id="eta"></span></article>
 <div id="map" aria-label="Mapa del recorrido" style="height:380px;margin-top:14px;border-radius:20px;background:#e8eaed;color:#202124;position:relative;z-index:0"></div>
 <div class="row"><button id="full" type="button">Pantalla completa</button><button id="centrar" type="button">Ver recorrido</button></div>
-<button id="avisar" type="button">Avisarme cuando esté cerca</button><button id="share" type="button">Compartir mi viaje</button><button id="lleno" type="button">Reportar bus lleno</button>
+<button id="simular" type="button">Admin: simular salida del bus</button><button id="avisar" type="button">Avisarme cuando esté cerca</button><button id="share" type="button">Compartir mi viaje</button><button id="lleno" type="button">Reportar bus lleno</button>
 <p id="smsg" role="status"></p><article id="linea"></article></section>
 <section id="inicio">
 <h1 id="saludo">Buenos días</h1>
@@ -194,7 +194,7 @@ $("pay").onclick=()=>{
   r.textContent="✓ Pago simulado de "+fmt(m)+" · "+d;
 };
 paint();
-let path=[],pos=0,aviso=false,timer;
+let path=[],pos=0,aviso=false,timer,sim=null;
 for(const r of R)for(const o of[1,0])$("sr").add(new Option(r.n+" → "+(o?r.end:r.stops[0]),r.n+"|"+o));
 // Coordenadas por sentido: ida (hacia Parque Chamisero) y vuelta (hacia Tottus).
 const P={"Tottus Chamisero":[-33.305402,-70.664886],"Alianza Francesa":[-33.319249,-70.651331],"Jumbo":[-33.322461,-70.646979],"Parque Chamisero":[-33.324437,-70.634083]};
@@ -234,13 +234,18 @@ function track(){
   const[n,o]=$("sr").value.split("|"),r=R.find(q=>q.n==n),h=(o=="1"?r.out:r.back),d=new Date();
   const day=d.getDay()==6?1:d.getDay()==0?2:0,now=d.getHours()*60+d.getMinutes()+d.getSeconds()/60;
   const me=path.indexOf($("sp").value),arr=next(h[day],now,me*3)[0];
-  const run=arr!=null&&now>=arr-me*3,pos=run?(now-(arr-me*3))/3:0,left=arr==null?null:Math.ceil(arr-now);
+  let run=arr!=null&&now>=arr-me*3,pos=run?(now-(arr-me*3))/3:0,left=arr==null?null:Math.ceil(arr-now);
   $("eta").textContent=arr==null?"No quedan buses hoy":left<=0?"Tu bus está en el paradero":"El bus llegará a las "+hm(arr)+" (en "+left+" min)";
+  if(sim!=null){ // simulación de administrador: 20 segundos por tramo
+    run=true;pos=Math.min((Date.now()-sim)/20000,path.length-1);
+    const seg=Math.ceil(me*20-(Date.now()-sim)/1000);
+    $("eta").textContent="SIMULACIÓN: "+(seg>0?"el bus llega en "+seg+" s":pos<me+.15?"el bus está en tu paradero":"el bus ya pasó por tu paradero");
+  }
   if(aviso&&run&&left<=6){$("smsg").textContent="🔔 Tu bus está cerca.";aviso=false;try{navigator.vibrate(300)}catch(e){}}
   if(map){
     const key=path.join()+me;if(key!=drawn){const nuevo=drawn.split("|")[0]!=key;draw(me);if(nuevo)fit();drawn=key}
     buses.clearLayers();
-    if(arr!=null){const o=ruta(path),p=run?Math.min(pos,path.length-1):0;
+    if(arr!=null||sim!=null){const o=ruta(path),p=run?Math.min(pos,path.length-1):0;
       const k=Math.min(Math.floor(p),o.ix.length-2),x=o.ix[k]+(o.ix[k+1]-o.ix[k])*(p-k),ll=punto(o,p),corte=Math.floor(x)+1;
       L.polyline([ll,...o.g.slice(corte)],{color:"#1a73e8",weight:5,dashArray:"4 10"}).addTo(buses).bringToBack();
       if(p>0)L.polyline([...o.g.slice(0,corte),ll],{color:"#1a73e8",weight:6}).addTo(buses).bringToBack();
@@ -250,16 +255,18 @@ function track(){
   $("linea").innerHTML=path.map((t,i)=>`<p style="${i==at?"color:#e0a800;font-weight:800":""}">${i==at?"🚌":"●"} ${t}${i==me?" (tu paradero)":""}</p>`).join("");
 }
 $("centrar").onclick=fit;
+$("simular").onclick=()=>{sim=sim==null?Date.now():null;$("simular").textContent=sim==null?"Admin: simular salida del bus":"Detener simulación";
+  clearInterval(timer);track();timer=setInterval(track,sim==null?2000:500)};
 const cerrar=document.createElement("button");cerrar.id="cerrar";cerrar.type="button";cerrar.textContent="✕ Cerrar mapa";cerrar.hidden=true;document.body.append(cerrar);
 function completo(v){$("map").classList.toggle("full",v);cerrar.hidden=!v}
 $("full").onclick=()=>completo(true);cerrar.onclick=()=>completo(false);
-function restart(){aviso=false;$("smsg").textContent="";clearInterval(timer);track();timer=setInterval(track,2000)}
+function restart(){aviso=false;$("smsg").textContent="";clearInterval(timer);track();timer=setInterval(track,sim==null?2000:500)}
 function setRoute(stop){
   const[n,o]=$("sr").value.split("|"),r=R.find(q=>q.n==n);path=o=="1"?r.stops:[...r.stops].reverse();
   $("sp").replaceChildren(...path.map(s=>new Option(s)));
   $("sp").value=path.includes(stop)?stop:path[Math.min(6,path.length-1)];restart();
 }
-$("sr").onchange=()=>setRoute($("sp").value);$("sp").onchange=restart;
+$("sr").onchange=()=>(sim=null,$("simular").textContent="Admin: simular salida del bus",0)||setRoute($("sp").value);$("sp").onchange=restart;
 $("out").addEventListener("click",e=>{const t=e.target.dataset.t;if(!t)return;$("sr").value=t;setRoute($("a").value);document.querySelector("[data-s=seg]").click();scrollTo(0,0)});
 $("avisar").onclick=()=>{aviso=true;$("smsg").textContent="Te avisaremos en esta pantalla cuando falten 6 minutos.";track()};
 $("share").onclick=async()=>{const t=`Voy en el ${$("sr").selectedOptions[0].text}. ${$("eta").textContent} a ${$("sp").value} (demo).`;
