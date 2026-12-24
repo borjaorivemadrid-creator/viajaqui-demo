@@ -47,6 +47,8 @@ details div{padding:0 16px 16px;font-weight:800;font-size:22px}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Viajaqui demo">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 </head>
 <body>
 <main>
@@ -61,11 +63,11 @@ details div{padding:0 16px 16px;font-weight:800;font-size:22px}
 <section id="pagar" hidden><h1>Pagar pasaje</h1><article class="first"><p id="hola2"></p><span class="big" id="bal2"></span></article>
 <label>Valor del pasaje (ejemplo, no es la tarifa oficial)<input id="valor" type="number" min="1" step="1" value="1000" inputmode="numeric"></label>
 <button id="pay" class="go" type="button">Pagar con mi saldo (simulado)</button><article id="rec" role="status" hidden></article></section>
-<section id="seg" hidden><h1>Seguir mi bus</h1><p>Posición estimada con la hora de tu teléfono y los horarios. No es GPS y el mapa es ilustrativo.</p>
+<section id="seg" hidden><h1>Seguir mi bus</h1><p>Posición estimada con la hora de tu teléfono y los horarios. No es GPS y las ubicaciones de los paraderos son aproximadas y las líneas no siguen las calles.</p>
 <label>Recorrido y sentido<select id="sr"></select></label><label>Mi paradero<select id="sp"></select></label>
 <article class="first" role="status"><span class="big" id="eta"></span></article>
-<svg id="map" viewBox="0 0 340 300" role="img" aria-label="Mapa esquemático del recorrido" style="width:100%;margin-top:14px;background:#e8eaed;border-radius:20px;touch-action:none;cursor:grab"></svg>
-<div class="row"><button id="menos" type="button" aria-label="Alejar">−</button><button id="mas" type="button" aria-label="Acercar">+</button><button id="centrar" type="button">Centrar</button></div>
+<div id="map" aria-label="Mapa del recorrido" style="height:380px;margin-top:14px;border-radius:20px;background:#e8eaed;color:#202124;position:relative;z-index:0"></div>
+<button id="centrar" type="button">Ver recorrido completo</button>
 <button id="avisar" type="button">Avisarme cuando esté cerca</button><button id="share" type="button">Compartir mi viaje</button><button id="lleno" type="button">Reportar bus lleno</button>
 <p id="smsg" role="status"></p><article id="linea"></article></section>
 <section id="inicio">
@@ -195,39 +197,41 @@ $("pay").onclick=()=>{
 paint();
 let path=[],pos=0,aviso=false,timer;
 for(const r of R)for(const o of[1,0])$("sr").add(new Option(r.n+" → "+(o?r.end:"Los Libertadores"),r.n+"|"+o));
-const xy=i=>[170+85*Math.sin(i*.8),40+i*70];
+// Ubicaciones APROXIMADAS: puntos de referencia; los demás paraderos se interpolan.
+const P={"Los Libertadores":[-33.3665,-70.6865],"Outlet Buenaventura":[-33.3540,-70.6990],"Parque Industrial Los Libertadores":[-33.3150,-70.6980],
+"El Algarrobal":[-33.2700,-70.6950],"Municipalidad de Colina":[-33.2020,-70.6750],"Peldehue":[-33.1300,-70.6700],
+"Las Canteras":[-33.3000,-70.6850],"Tottus Chamisero":[-33.2900,-70.6700],"Clínica Alemana":[-33.2850,-70.6450],"Hacienda Chicureo":[-33.2780,-70.6300],"Piedra Roja":[-33.2650,-70.6050]};
+for(const r of R){let a=0;r.stops.forEach((n,i)=>{if(!P[n]||i==0)return;const A=P[r.stops[a]],B=P[n];
+  for(let j=a+1;j<i;j++){const f=(j-a)/(i-a);P[r.stops[j]]??=[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f]}a=i})}
+let map,layer,busM,drawn="";
+if(window.L){map=L.map("map");L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+  layer=L.layerGroup().addTo(map);new ResizeObserver(()=>{if($("map").clientWidth){map.invalidateSize();fit()}}).observe($("map"))}
+else $("map").textContent="No se pudo cargar el mapa. Revisa tu conexión.";
+function fit(){if(map&&path.length)map.fitBounds(path.map(n=>P[n]),{padding:[20,20]})}
+function draw(me){
+  layer.clearLayers();busM=null;
+  L.polyline(path.map(n=>P[n]),{color:"#1a73e8",weight:6}).addTo(layer);
+  path.forEach((n,i)=>{const c=L.circleMarker(P[n],{radius:i==me?9:5,color:i==me?"#d93025":"#1a73e8",fillColor:"#fff",fillOpacity:1,weight:3}).addTo(layer);
+    c.bindTooltip(i==me?n+" (tu paradero)":n,{permanent:i==me,direction:"top"})});
+}
 function track(){
   const[n,o]=$("sr").value.split("|"),r=R.find(q=>q.n==n),h=(o=="1"?r.out:r.back),d=new Date();
   const day=d.getDay()==6?1:d.getDay()==0?2:0,now=d.getHours()*60+d.getMinutes()+d.getSeconds()/60;
-  const me=path.indexOf($("sp").value),arr=next(h[day],now,me*3)[0],H=path.length*70+80;
+  const me=path.indexOf($("sp").value),arr=next(h[day],now,me*3)[0];
   const run=arr!=null&&now>=arr-me*3,pos=run?(now-(arr-me*3))/3:0,left=arr==null?null:Math.ceil(arr-now);
   $("eta").textContent=arr==null?"No quedan buses hoy":!run?"Sale del terminal a las "+hm(arr-me*3):left<=0?"Tu bus está en el paradero":"Llega en "+left+" min ("+hm(arr)+")";
   if(aviso&&run&&left<=6){$("smsg").textContent="🔔 Tu bus está cerca.";aviso=false;try{navigator.vibrate(300)}catch(e){}}
-  const k=Math.floor(pos),p=xy(k),q=xy(Math.min(k+1,path.length-1)),bx=p[0]+(q[0]-p[0])*(pos-k),by=p[1]+(q[1]-p[1])*(pos-k);
-  const line=path.map((_,i)=>xy(i).join(",")).join(" "),[mx,my]=xy(me),top=(run?by:my)-150;
-  let bg=`<rect x="-700" y="-700" width="1740" height="${H+1400}" fill="#e8eaed"/>`;
-  for(let y=-140;y<H+140;y+=110)bg+=`<rect x="${(y/110&1)?225:15}" y="${y+20}" width="95" height="60" rx="8" fill="#c8e6c9"/><path d="M-700 ${y-108}L1040 ${y+71}" stroke="#fff" stroke-width="10"/>`;
-  bg+=`<path d="M45 -200V${H+200}M295 -200V${H+200}" stroke="#fff" stroke-width="7"/>`;
-  cam.top=top;view();
-  $("map").innerHTML=bg+`<polyline points="${line}" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round"/><polyline points="${line}" fill="none" stroke="#1a73e8" stroke-width="7" stroke-linejoin="round"/>`
-   +path.map((t,i)=>{const[x,y]=xy(i),l=x<170;return`<circle cx="${x}" cy="${y}" r="6" fill="#fff" stroke="#1a73e8" stroke-width="3"/><text x="${x+(l?14:-14)}" y="${y+4}" text-anchor="${l?"start":"end"}" font-size="12" fill="#202124" stroke="#e8eaed" stroke-width="4" paint-order="stroke">${t}</text>`}).join("")
-   +`<path d="M${mx} ${my}l-11-19a13 13 0 1 1 22 0z" fill="#d93025" stroke="#fff" stroke-width="2"/>`
-   +(run?`<circle cx="${bx}" cy="${by}" r="17" fill="#e0a800" stroke="#fff" stroke-width="3"/><text x="${bx}" y="${by+6}" text-anchor="middle" font-size="17">🚌</text>`:"");
+  if(map){
+    const key=path.join()+me;if(key!=drawn){draw(me);drawn=key;fit()}
+    if(run){const k=Math.min(Math.floor(pos),path.length-1),p=P[path[k]],q=P[path[Math.min(k+1,path.length-1)]],f=Math.min(1,pos-k),ll=[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f];
+      busM??=L.marker(ll,{icon:L.divIcon({className:"",html:'<div style="font-size:24px;background:#e0a800;border:3px solid #fff;border-radius:50%;width:38px;height:38px;text-align:center;line-height:32px">🚌</div>',iconSize:[38,38]})}).addTo(layer);busM.setLatLng(ll)}
+    else if(busM){layer.removeLayer(busM);busM=null}
+  }
   const at=run?Math.round(pos):-1;
   $("linea").innerHTML=path.map((t,i)=>`<p style="${i==at?"color:#e0a800;font-weight:800":""}">${i==at?"🚌":"●"} ${t}${i==me?" (tu paradero)":""}</p>`).join("");
 }
-const cam={x:0,y:null,z:1,top:0};
-function view(){const w=340/cam.z,h=300/cam.z,cx=170+cam.x,cy=cam.y??cam.top+150;$("map").setAttribute("viewBox",`${cx-w/2} ${cy-h/2} ${w} ${h}`)}
-let drag=null;
-$("map").onpointerdown=e=>{drag={px:e.clientX,py:e.clientY};$("map").setPointerCapture(e.pointerId)};
-$("map").onpointermove=e=>{if(!drag)return;const k=340/cam.z/$("map").clientWidth,H=path.length*70+80;
-  cam.x=Math.max(-250,Math.min(250,cam.x-(e.clientX-drag.px)*k));cam.y=Math.max(0,Math.min(H,(cam.y??cam.top+150)-(e.clientY-drag.py)*k));
-  drag={px:e.clientX,py:e.clientY};view()};
-$("map").onpointerup=$("map").onpointercancel=()=>drag=null;
-const zoom=f=>{cam.z=Math.max(.5,Math.min(3,cam.z*f));view()};
-$("mas").onclick=()=>zoom(1.3);$("menos").onclick=()=>zoom(1/1.3);
-$("centrar").onclick=()=>{cam.x=0;cam.y=null;cam.z=1;view()};
-function restart(){cam.x=0;cam.y=null;aviso=false;$("smsg").textContent="";clearInterval(timer);track();timer=setInterval(track,2000)}
+$("centrar").onclick=fit;
+function restart(){aviso=false;$("smsg").textContent="";clearInterval(timer);track();timer=setInterval(track,2000)}
 function setRoute(stop){
   const[n,o]=$("sr").value.split("|"),r=R.find(q=>q.n==n);path=o=="1"?r.stops:[...r.stops].reverse();
   $("sp").replaceChildren(...path.map(s=>new Option(s)));
