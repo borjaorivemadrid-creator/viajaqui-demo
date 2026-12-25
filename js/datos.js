@@ -30,10 +30,10 @@ const P = {
   "Parque Chamisero": [-33.324437, -70.634083],
 };
 const V = {
-  ...P,
   "Tottus Chamisero": [-33.30521, -70.664556],
   "Alianza Francesa": [-33.319686, -70.649963],
   Jumbo: [-33.321467, -70.647113],
+  "Parque Chamisero": [-33.32395, -70.634384],
 };
 const AVISOS = [
   [
