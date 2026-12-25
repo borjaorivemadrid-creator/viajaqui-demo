@@ -32,7 +32,9 @@ function mostrar(id) {
   for (const s of document.querySelectorAll("section")) s.hidden = s.id != id;
   $("fab").hidden = id != "inicio";
   $("volver").hidden = id == "inicio" || id == "bienvenida";
-  $("menu").hidden = $("yo").hidden = $("notas").hidden = puerta;
+  $("menu").hidden = $("yo").hidden = puerta;
+  // En Inicio basta la nota corta; el detalle queda en las demás pantallas.
+  $("notas").hidden = puerta || id == "inicio";
   document.querySelector("header").hidden = id == "bienvenida";
   $("nav").hidden = true;
   $("menu").setAttribute("aria-expanded", false);

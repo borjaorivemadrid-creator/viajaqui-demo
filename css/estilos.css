@@ -242,7 +242,7 @@ header button {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 10px;
-  margin: 12px 0 16px;
+  margin: 12px 0 0;
   font-size: 17px;
 }
 .falta-min b {
@@ -255,53 +255,6 @@ header button {
 .falta-min b.texto {
   font-size: 26px;
   letter-spacing: 0;
-}
-.pasos {
-  display: flex;
-}
-.pasos span {
-  position: relative;
-  flex: 1;
-  padding-top: 24px;
-  text-align: center;
-  font-size: 13px;
-  line-height: 1.2;
-  color: #cfe3f6;
-}
-.pasos span::before {
-  content: "";
-  position: absolute;
-  top: 6px;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: #3f78ab;
-}
-.pasos span:first-child::before {
-  left: 50%;
-}
-.pasos span:last-child::before {
-  right: 50%;
-}
-.pasos span::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: calc(50% - 8px);
-  box-sizing: border-box;
-  width: 16px;
-  height: 16px;
-  border: 3px solid #8fd0ff;
-  border-radius: 50%;
-  background: #0b2540;
-}
-.pasos .mio {
-  color: #fff;
-  font-weight: 700;
-}
-.pasos .mio::after {
-  border-color: #fff;
-  background: var(--y);
 }
 .tiles {
   display: grid;
@@ -324,6 +277,10 @@ header button {
 }
 .tiles svg {
   color: #8fd0ff;
+}
+.nota {
+  margin-top: 20px;
+  text-align: center;
 }
 
 /* Bienvenida, crear cuenta e iniciar sesión */
