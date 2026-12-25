@@ -1,0 +1,26 @@
+// Funciones pequeñas que usan las demás pantallas.
+
+const $ = (id) => document.getElementById(id);
+const min = (s) => +s.slice(0, 2) * 60 + +s.slice(3);
+const hm = (m) => String((m / 60) | 0).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+function next([first, last, peak, valley], t, off) {
+  let m = min(first);
+  const end = min(last),
+    l = [m];
+  while (m < end) {
+    const p = (m >= 420 && m < 540) || (m >= 1020 && m < 1200);
+    m = Math.min(end, m + (valley && !p ? valley : peak));
+    l.push(m);
+  }
+  return l
+    .map((x) => x + off)
+    .filter((x) => x >= t)
+    .slice(0, 2);
+}
+const el = (tag, txt) => {
+  const e = document.createElement(tag);
+  e.textContent = txt;
+  return e;
+};
+const fmt = (n) => "$" + n.toLocaleString("es-CL");
+const stamp = () => new Date().toLocaleString("es-CL");
