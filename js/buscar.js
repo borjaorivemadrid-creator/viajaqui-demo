@@ -1,4 +1,4 @@
-// Pantalla "Buscar mi bus": qué bus llega primero.
+// Pantalla "Arma tu viaje": qué bus llega primero.
 
 const all = [...new Set(R.flatMap((r) => r.stops))];
 for (const s of all) {

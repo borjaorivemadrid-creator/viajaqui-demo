@@ -22,12 +22,17 @@ addEventListener("click", (e) => {
 });
 // Cada pantalla queda en el historial del navegador, para que "atrás" vuelva a la anterior.
 let pantalla = "inicio";
+let paso = history.state?.paso || 0;
 const PUERTAS = ["bienvenida", "crear", "entrar"];
-function mostrar(id) {
+// "atras" cambia el lado desde el que entra la pantalla.
+function mostrar(id, atras) {
   if (me() && PUERTAS.includes(id)) id = "inicio";
   if (!me() && id == "perfil") id = "bienvenida";
   const puerta = PUERTAS.includes(id);
-  if (id != pantalla) avisar("");
+  if (id != pantalla) {
+    avisar("");
+    document.querySelector("main").dataset.paso = atras ? "atras" : "adelante";
+  }
   pantalla = id;
   for (const s of document.querySelectorAll("section")) s.hidden = s.id != id;
   $("fab").hidden = id != "inicio";
@@ -41,7 +46,8 @@ function mostrar(id) {
 }
 function abrir(id) {
   if (id != pantalla) {
-    history.pushState({ paso: (history.state?.paso || 0) + 1 }, "", "#/" + id);
+    paso = (history.state?.paso || 0) + 1;
+    history.pushState({ paso }, "", "#/" + id);
     scrollTo(0, 0);
   }
   mostrar(id);
@@ -57,9 +63,11 @@ $("volver").onclick = () => {
   if (history.state?.paso) return history.back();
   const id = PUERTAS.includes(pantalla) ? "bienvenida" : "inicio";
   history.replaceState(null, "", "#/" + id);
-  mostrar(id);
+  mostrar(id, true);
 };
 addEventListener("popstate", () => {
-  mostrar(pantallaActual());
+  const nuevo = history.state?.paso || 0;
+  mostrar(pantallaActual(), nuevo < paso);
+  paso = nuevo;
   completo(!!history.state?.mapa);
 });
