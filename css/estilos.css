@@ -554,3 +554,34 @@ nav button {
 #notas {
   margin-top: 24px;
 }
+
+/* Seguir mi bus */
+.leyenda {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.leyenda span {
+  width: 28px;
+  border-radius: 5px;
+}
+.lida {
+  height: 10px;
+  background: #1a73e8;
+}
+.lvuelta {
+  height: 4px;
+  margin-left: 14px;
+  background: #f29900;
+}
+#linea h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+#linea h2:not(:first-child) {
+  margin-top: 18px;
+}
+#linea .aqui {
+  color: var(--y);
+  font-weight: 800;
+}

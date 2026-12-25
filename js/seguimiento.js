@@ -10,11 +10,15 @@ let path = [],
 for (const r of R)
   for (const o of [1, 0])
     $("sr").add(new Option(r.n + " → " + (o ? r.end : r.stops[0]), r.n + "|" + o));
+const AZUL = "#1a73e8",
+  NARANJO = "#f29900";
 let map,
   layer,
   marca,
+  fondo,
   hecho,
-  falta,
+  terminada = false,
+  desdeSim = 0,
   drawn = "",
   listaPrevia = "";
 if (window.L) {
@@ -24,8 +28,10 @@ if (window.L) {
     attribution: "© OpenStreetMap",
   }).addTo(map);
   layer = L.layerGroup().addTo(map);
-  falta = L.polyline([], { color: "#1a73e8", weight: 5, dashArray: "4 10" });
-  hecho = L.polyline([], { color: "#1a73e8", weight: 6 });
+  // La ida va ancha y el regreso angosto encima: así se ven los dos cuando van por la misma calle.
+  const linea = (color, weight, opacity) => L.polyline([], { color, weight, opacity });
+  fondo = { ida: linea(AZUL, 10, 0.5), vuelta: linea(NARANJO, 4, 0.8) };
+  hecho = { ida: linea(AZUL, 10, 1), vuelta: linea(NARANJO, 4, 1) };
   marca = L.marker([0, 0], {
     icon: L.divIcon({
       className: "",
@@ -41,21 +47,38 @@ if (window.L) {
   }).observe($("map"));
 } else $("map").textContent = "No se pudo cargar el mapa. Revisa tu conexión.";
 function fit() {
-  if (map && path.length) map.fitBounds(rutas[$("sr").value].linea, { padding: [20, 20] });
+  if (map && path.length)
+    map.fitBounds(rutas[$("sr").value.split("|")[0]].linea, { padding: [20, 20] });
 }
 function draw(me) {
+  const [n, o] = $("sr").value.split("|"),
+    ruta = rutas[n],
+    ultimo = ruta.acum[ruta.acum.length - 1],
+    todo = trozo(ruta, 0, ultimo);
+  fondo.ida.setLatLngs(todo.ida);
+  fondo.vuelta.setLatLngs(todo.vuelta);
   layer.clearLayers();
-  const puntos = coords(path, $("sr").value.split("|")[1]);
-  path.forEach((n, i) => {
-    const c = L.circleMarker(puntos[i], {
-      radius: i == me ? 9 : 5,
-      color: i == me ? "#d93025" : "#1a73e8",
-      fillColor: "#fff",
-      fillOpacity: 1,
-      weight: 3,
-    }).addTo(layer);
-    c.bindTooltip(i == me ? n + " (tu paradero)" : n, { permanent: i == me, direction: "top" });
-  });
+  // Paraderos de los dos sentidos; "me" es el tuyo, en el sentido elegido.
+  for (const s of ["1", "0"]) {
+    const nombres = s == o ? path : [...path].reverse(),
+      puntos = coords(nombres, s);
+    nombres.forEach((nombre, i) => {
+      const mio = s == o && i == me;
+      L.circleMarker(puntos[i], {
+        radius: mio ? 9 : 5,
+        color: mio ? "#d93025" : s == "1" ? AZUL : NARANJO,
+        fillColor: "#fff",
+        fillOpacity: 1,
+        weight: 3,
+      })
+        .addTo(layer)
+        .bindTooltip(nombre + (mio ? " (tu paradero)" : s == "1" ? " (ida)" : " (vuelta)"), {
+          permanent: mio,
+          direction: mio ? "auto" : "top",
+          offset: mio ? [18, 0] : [0, 0],
+        });
+    });
+  }
 }
 function track() {
   const [n, o] = $("sr").value.split("|"),
@@ -79,25 +102,33 @@ function track() {
     run = true;
     const s = (Date.now() - sim) / 1000,
       fin = (path.length - 1) * SEG_TRAMO;
-    if (s >= fin + SEG_GIRO) {
-      // Terminó la vuelta en la rotonda: sigue en el otro sentido, sin mover el mapa.
+    if (o == "1" && s >= fin + SEG_GIRO) {
+      // Terminó la vuelta en la rotonda: empieza el regreso, sin mover el mapa.
       sim = Date.now();
-      $("sr").value = n + "|" + (o == "1" ? 0 : 1);
+      $("sr").value = n + "|0";
       drawn = "sim";
       setRoute($("sp").value);
       return;
     }
-    pos = s < fin ? s / SEG_TRAMO : path.length - 1 + (s - fin) / SEG_GIRO;
+    if (o == "0" && s >= fin && !terminada) {
+      // El recorrido se corta en el último paradero del regreso.
+      terminada = true;
+      clearInterval(timer);
+      $("simular").textContent = "Admin: simular de nuevo";
+    }
+    pos = s < fin ? s / SEG_TRAMO : path.length - 1 + (o == "1" ? (s - fin) / SEG_GIRO : 0);
     const seg = Math.ceil(me * SEG_TRAMO - s);
     texto =
       "SIMULACIÓN: " +
-      (s >= fin + 2
-        ? "el bus está dando la vuelta para regresar"
-        : seg > 0
-          ? "el bus llega en " + seg + " s"
-          : pos < me + 0.15
-            ? "el bus está en tu paradero"
-            : "el bus ya pasó por tu paradero");
+      (terminada
+        ? "el bus llegó a " + path[path.length - 1] + ". Fin del recorrido"
+        : s >= fin + 2
+          ? "el bus está dando la vuelta para regresar"
+          : seg > 0
+            ? "el bus llega en " + seg + " s"
+            : pos < me + 0.15
+              ? "el bus está en tu paradero"
+              : "el bus ya pasó por tu paradero");
   }
   if ($("eta").textContent != texto) $("eta").textContent = texto;
   if (aviso && run && left <= 6) {
@@ -112,34 +143,54 @@ function track() {
     if (key != drawn) {
       draw(me);
       if (drawn != "sim") fit();
+      // Las líneas van después de encuadrar el mapa, y los paraderos encima de ellas.
+      for (const l of [fondo.ida, fondo.vuelta, hecho.ida, hecho.vuelta]) l.addTo(map);
+      layer.eachLayer((l) => l.bringToFront());
       drawn = key;
     }
     const hay = arr != null || sim != null;
-    for (const capa of [falta, hecho, marca]) hay ? capa.addTo(map) : capa.remove();
-    if (hay) {
-      const ruta = rutas[$("sr").value],
-        d = dividir(ruta, avance(ruta, sim == null ? Math.min(pos, path.length - 1) : pos));
-      falta.setLatLngs(d.falta);
-      hecho.setLatLngs(d.hecho);
-      marca.setLatLng(d.bus).setOpacity(run ? 1 : 0.6);
-    }
+    hay ? marca.addTo(map) : marca.remove();
+    const ruta = rutas[n],
+      m = avance(ruta, o, sim == null ? Math.min(pos, path.length - 1) : pos),
+      d = hay
+        ? trozo(ruta, sim == null ? ruta.paraderos[o][0] : desdeSim, m)
+        : { ida: [], vuelta: [] };
+    hecho.ida.setLatLngs(d.ida);
+    hecho.vuelta.setLatLngs(d.vuelta);
+    if (hay) marca.setLatLng(puntoEn(ruta, m).punto).setOpacity(run ? 1 : 0.6);
   }
   const at = run ? Math.min(Math.round(pos), path.length - 1) : -1;
-  const lista = path
-    .map(
-      (t, i) =>
-        `<p style="${i == at ? "color:#e0a800;font-weight:800" : ""}">${i == at ? "🚌" : "●"} ${t}${i == me ? " (tu paradero)" : ""}</p>`,
-    )
+  // Los dos sentidos, uno después del otro, con el bus y tu paradero marcados.
+  const lista = ["1", "0"]
+    .map((s) => {
+      const actual = s == o,
+        nombres = actual ? path : [...path].reverse(),
+        filas = nombres.map((t, i) => {
+          const bus = actual && i == at;
+          return `<p${bus ? ' class="aqui"' : ""}>${bus ? "🚌" : "●"} ${t}${actual && i == me ? " (tu paradero)" : ""}</p>`;
+        });
+      return `<h2>${s == "1" ? "Ida" : "Vuelta"}</h2>${filas.join("")}`;
+    })
     .join("");
   if (lista != listaPrevia) $("linea").innerHTML = listaPrevia = lista;
 }
 $("centrar").onclick = fit;
 $("simular").onclick = () => {
-  sim = sim == null ? Date.now() : null;
+  if (terminada) {
+    // De nuevo desde el comienzo de la ida.
+    terminada = false;
+    sim = Date.now();
+    desdeSim = 0;
+    $("sr").value = $("sr").value.split("|")[0] + "|1";
+    drawn = "sim";
+    setRoute($("sp").value);
+  } else {
+    const [n, o] = $("sr").value.split("|");
+    sim = sim == null ? Date.now() : null;
+    desdeSim = rutas[n].paraderos[o][0];
+    restart();
+  }
   $("simular").textContent = sim == null ? "Admin: simular salida del bus" : "Detener simulación";
-  clearInterval(timer);
-  track();
-  timer = setInterval(track, sim == null ? 2000 : 100);
 };
 const cerrar = document.createElement("button");
 cerrar.id = "cerrar";
@@ -162,7 +213,7 @@ function restart() {
   $("smsg").textContent = "";
   clearInterval(timer);
   track();
-  timer = setInterval(track, sim == null ? 2000 : 100);
+  if (!terminada) timer = setInterval(track, sim == null ? 2000 : 100);
 }
 function setRoute(stop) {
   const [n, o] = $("sr").value.split("|"),
@@ -173,8 +224,10 @@ function setRoute(stop) {
   restart();
 }
 $("sr").onchange = () =>
-  ((sim = null), ($("simular").textContent = "Admin: simular salida del bus"), 0) ||
-  setRoute($("sp").value);
+  ((sim = null),
+  (terminada = false),
+  ($("simular").textContent = "Admin: simular salida del bus"),
+  0) || setRoute($("sp").value);
 $("sp").onchange = restart;
 $("out").addEventListener("click", (e) => {
   const t = e.target.dataset.t;
