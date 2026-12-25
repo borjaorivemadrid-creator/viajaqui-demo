@@ -213,3 +213,66 @@ details div {
   width: auto;
   background: #081a2e;
 }
+
+/* Cuenta */
+.pest {
+  margin-bottom: 20px;
+}
+.pest button {
+  background: none;
+}
+.pest button[aria-pressed="true"] {
+  background: var(--c);
+  border-color: var(--y);
+}
+#google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+  background: #fff;
+  color: #1f1f1f;
+  border-color: #747775;
+  font:
+    500 16px Roboto,
+    system-ui,
+    sans-serif;
+}
+#google:disabled {
+  opacity: 0.6;
+}
+.sep {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+.sep::before,
+.sep::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.2);
+}
+.ficha {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ficha img {
+  border-radius: 50%;
+}
+.ficha div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#yo {
+  max-width: 105px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+section {
+  clear: both;
+}

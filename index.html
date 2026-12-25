@@ -21,13 +21,25 @@
 <main>
 <button id="menu" type="button" aria-expanded="false">☰ Menú</button>
 <button id="volver" type="button" hidden>‹ Volver</button>
-<button id="yo" type="button" data-s="perfil">Perfil</button>
+<button id="yo" type="button" data-s="perfil">Ingresar</button>
 <nav id="nav" hidden>
 <button data-s="inicio">Inicio</button><button data-s="pagar">Pagar pasaje</button><button data-s="seg">Seguir mi bus</button><button data-s="buscar">Buscar bus</button><button data-s="horarios">Horarios</button><button data-s="saldo">Mi saldo</button><button data-s="fav">Favoritos</button><button data-s="alertas">Alertas</button>
 </nav>
 <button id="fab" class="go" type="button" data-s="pagar">Pagar pasaje</button>
-<section id="perfil" hidden><h1>Perfil</h1><p>Cuentas guardadas en este navegador. Es una simulación: no se conecta con Google.</p><div id="lista"></div>
-<label>Tu nombre<input id="nom2" autocomplete="off"></label><button id="crear2" type="button">Continuar con Google (simulado)</button></section>
+<section id="perfil" hidden>
+<div id="acceso">
+<div class="row pest"><button id="tentrar" type="button">Iniciar sesión</button><button id="tcrear" type="button">Crear cuenta</button></div>
+<h1 id="atitulo"></h1><p id="atexto"></p>
+<button id="google" type="button"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continuar con Google</button>
+<p id="amsg" role="status"></p>
+<p><small>Google nos comparte tu nombre, correo y foto para reconocer tu cuenta; quedan en Firebase, el servicio de ingreso de Google. Nunca vemos tu contraseña. El saldo es ficticio y se guarda solo en este celular. Demo no oficial de Viajaqui.</small></p>
+<p class="sep">o prueba sin cuenta</p>
+<div id="lista"></div>
+<label>Tu nombre<input id="nom" autocomplete="off"></label><button id="invitado" type="button">Entrar como invitado</button>
+</div>
+<div id="cuenta" hidden><h1>Perfil</h1>
+<article class="ficha"><img id="cfoto" alt="" width="56" height="56" referrerpolicy="no-referrer" hidden><div><b id="cnombre"></b><p id="cdetalle"></p></div></article>
+<p id="cmsg" role="status"></p><button type="button" data-s="saldo">Ver mi saldo</button><button id="salir2" type="button">Cerrar sesión</button></div></section>
 <section id="pagar" hidden><h1>Pagar pasaje</h1><article class="first"><p id="hola2"></p><span class="big" id="bal2"></span></article>
 <label>Valor del pasaje (ejemplo, no es la tarifa oficial)<input id="valor" type="number" min="1" step="1" value="1000" inputmode="numeric"></label>
 <button id="pay" class="go" type="button">Pagar con mi saldo (simulado)</button><article id="rec" role="status" hidden></article></section>
@@ -58,8 +70,8 @@
 </section>
 <section id="horarios" hidden><h1>Horarios</h1><div id="hor"></div></section>
 <section id="saldo" hidden><h1>Mi saldo</h1>
-<div id="login"><p>Crea tu cuenta para cargar saldo. Es una simulación: no se conecta con Google ni pide tu correo o clave.</p>
-<label>Tu nombre<input id="nom" autocomplete="off"></label><button id="crear" type="button">Continuar con Google (simulado)</button></div>
+<div id="login"><p>Necesitas una cuenta para cargar saldo. Las cargas son simuladas.</p>
+<button id="irentrar" class="go" type="button">Iniciar sesión</button><button id="ircrear" type="button">Crear cuenta</button></div>
 <div id="wallet" hidden>
 <article class="first"><p id="hola"></p><span class="big" id="bal"></span></article>
 <label>Cargar a<select id="quien"><option value="yo">Mi tarjeta</option><option value="otro">Otra persona</option></select></label>
@@ -81,6 +93,8 @@
 <script src="js/buscar.js"></script>
 <script src="js/inicio.js"></script>
 <script src="js/horarios.js"></script>
+<script src="js/google-config.js"></script>
+<script src="js/cuenta.js"></script>
 <script src="js/saldo.js"></script>
 <script src="js/trazados.js"></script>
 <script src="js/rutas.js"></script>
