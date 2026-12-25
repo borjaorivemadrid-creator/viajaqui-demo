@@ -14,10 +14,35 @@ $("menu").onclick = () => {
   n.hidden = !n.hidden;
   $("menu").setAttribute("aria-expanded", !n.hidden);
 };
-for (const x of document.querySelectorAll("[data-s]"))
-  x.onclick = () => {
-    for (const s of document.querySelectorAll("section")) s.hidden = s.id != x.dataset.s;
-    $("fab").hidden = x.dataset.s != "inicio";
-    $("nav").hidden = true;
-    $("menu").setAttribute("aria-expanded", false);
-  };
+// Cada pantalla queda en el historial del navegador, para que "atrás" vuelva a la anterior.
+let pantalla = "inicio";
+function mostrar(id) {
+  pantalla = id;
+  for (const s of document.querySelectorAll("section")) s.hidden = s.id != id;
+  $("fab").hidden = id != "inicio";
+  $("volver").hidden = id == "inicio";
+  $("nav").hidden = true;
+  $("menu").setAttribute("aria-expanded", false);
+}
+function abrir(id) {
+  if (id != pantalla) {
+    history.pushState({ paso: (history.state?.paso || 0) + 1 }, "", "#/" + id);
+    scrollTo(0, 0);
+  }
+  mostrar(id);
+}
+// Pantalla que indica la dirección, por ejemplo "#/saldo".
+function pantallaActual() {
+  const id = location.hash.slice(2);
+  return document.querySelector(`[data-s="${CSS.escape(id)}"]`) ? id : "inicio";
+}
+for (const x of document.querySelectorAll("[data-s]")) x.onclick = () => abrir(x.dataset.s);
+$("volver").onclick = () => {
+  if (history.state?.paso) return history.back();
+  history.replaceState(null, "", "#/inicio");
+  mostrar("inicio");
+};
+addEventListener("popstate", () => {
+  mostrar(pantallaActual());
+  completo(!!history.state?.mapa);
+});

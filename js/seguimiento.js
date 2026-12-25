@@ -151,8 +151,11 @@ function completo(v) {
   $("map").classList.toggle("full", v);
   cerrar.hidden = !v;
 }
-$("full").onclick = () => completo(true);
-cerrar.onclick = () => completo(false);
+$("full").onclick = () => {
+  history.pushState({ paso: (history.state?.paso || 0) + 1, mapa: true }, "", location.hash);
+  completo(true);
+};
+cerrar.onclick = () => history.back();
 function restart() {
   aviso = false;
   $("smsg").textContent = "";
