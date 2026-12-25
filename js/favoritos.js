@@ -11,6 +11,7 @@ const keep = () => {
 };
 favs = favs.filter(([a, b]) => all.includes(a) && all.includes(b));
 function paintFavs() {
+  $("nfav").textContent = favs.length || "";
   $("favs").replaceChildren(
     ...(favs.length
       ? favs.map(([a, b], i) => {

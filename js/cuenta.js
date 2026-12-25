@@ -1,4 +1,4 @@
-// Cuentas: iniciar sesión o crear cuenta con Google, invitados y perfil.
+// Cuentas: Google, correo y contraseña, cuenta de prueba y perfil.
 // El saldo de cada cuenta se guarda solo en este navegador.
 
 const KEY = "viajaqui-demo";
@@ -8,44 +8,49 @@ try {
   if (g && g.p) db = g;
   else if (g && g.user) db = { cur: 0, p: [{ n: g.user, bal: g.bal || 0, hist: g.hist || [] }] };
 } catch (e) {}
+const INVITADO = "Invitado";
+const letra = (p) => [...p.n.trim()][0].toUpperCase();
 const save = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify(db));
   } catch (e) {}
 };
-// Usuario de Google conectado (o null). Cada cuenta de Google se reconoce por su "uid".
-let google = null;
+// Persona conectada con Google o correo (o null). Cada cuenta se reconoce por su "uid".
+let persona = null;
 const me = () => db.p[db.cur];
 function paint() {
   const p = me();
-  user = p ? p.n : "";
+  user = p && p.n != INVITADO ? p.n.split(" ")[0] : "";
   greet();
-  $("yo").textContent = p ? p.n.split(" ")[0] : "Ingresar";
+  $("yo").textContent = p ? letra(p) : "Ingresar";
+  $("yo").className = p ? "avatar" : "";
+  $("yo").setAttribute("aria-label", p ? "Mi perfil" : "Ingresar");
   $("login").hidden = !!p;
   $("wallet").hidden = !p;
   $("hola").textContent = $("hola2").textContent = p
     ? "Saldo de prueba de " + p.n
-    : "Inicia sesión o entra como invitado en Perfil.";
+    : "Inicia sesión o prueba sin cuenta.";
   $("bal").textContent = $("bal2").textContent = p ? fmt(p.bal) : "";
   $("hist").replaceChildren(
     ...(p && p.hist.length
       ? p.hist.map(([w, v, d]) => el("article", `${fmt(v)} · ${w} · ${d}`))
       : [el("p", "Aún no hay movimientos.")]),
   );
-  $("acceso").hidden = !!p;
-  $("cuenta").hidden = !p;
   $("cnombre").textContent = p ? p.n : "";
-  $("cdetalle").textContent = !p
-    ? ""
-    : p.uid
-      ? google?.email || "Cuenta de Google"
-      : "Invitado en este celular";
-  $("cfoto").hidden = !(p?.uid && google?.photoURL);
-  if (!$("cfoto").hidden) $("cfoto").src = google.photoURL;
-  const invitados = db.p.map((q, i) => [q, i]).filter(([q]) => !q.uid);
+  $("cletra").textContent = p ? letra(p) : "";
+  $("cbal").textContent = p ? fmt(p.bal) : "";
+  $("cdetalle").textContent = p?.uid
+    ? persona?.email || "Cuenta conectada"
+    : "Cuenta de prueba en este dispositivo";
+  const foto = p?.uid && persona?.photoURL;
+  $("cfoto").hidden = !foto;
+  $("cletra").hidden = !!foto;
+  if (foto) $("cfoto").src = foto;
+  const invitados = db.p.map((q, i) => [q, i]).filter(([q, i]) => !q.uid && i != db.cur);
+  $("otras").hidden = !p || !!p.uid || !invitados.length;
   $("lista").replaceChildren(
     ...invitados.map(([q, i]) => {
-      const b = el("button", "Entrar como " + q.n);
+      const b = el("button", "Usar la cuenta de " + q.n);
       b.type = "button";
       b.onclick = () => {
         elegir(i);
@@ -54,38 +59,23 @@ function paint() {
     }),
   );
 }
+// Mensaje para la persona, en la pantalla de cuenta que esté abierta.
+const avisar = (t) => document.querySelectorAll(".aviso").forEach((x) => (x.textContent = t));
 function elegir(i) {
   db.cur = i;
   $("rec").hidden = true;
-  $("msg").textContent = $("amsg").textContent = "";
+  $("msg").textContent = "";
+  avisar("");
   save();
   paint();
 }
-$("invitado").onclick = () => {
-  const n = $("nom").value.trim();
-  if (!n) return $("nom").focus();
-  let i = db.p.findIndex((q) => !q.uid && q.n == n);
-  if (i < 0) i = db.p.push({ n, bal: 0, hist: [] }) - 1;
-  $("nom").value = "";
+function probarSinCuenta() {
+  let i = db.p.findIndex((q) => !q.uid);
+  if (i < 0) i = db.p.push({ n: INVITADO, bal: 0, hist: [] }) - 1;
   elegir(i);
-};
-
-// Pestañas "Iniciar sesión" y "Crear cuenta". Google usa el mismo ingreso para ambas.
-let modo = "entrar";
-function elegirModo(m) {
-  modo = m;
-  $("tentrar").setAttribute("aria-pressed", m == "entrar");
-  $("tcrear").setAttribute("aria-pressed", m == "crear");
-  $("atitulo").textContent = m == "entrar" ? "Hola de nuevo" : "Crea tu cuenta";
-  $("atexto").textContent =
-    m == "entrar"
-      ? "Entra con la cuenta de Google que ya usaste aquí."
-      : "Usa tu cuenta de Google. No tienes que inventar otra contraseña.";
-  $("amsg").textContent = "";
+  abrir("inicio");
 }
-$("tentrar").onclick = () => elegirModo("entrar");
-$("tcrear").onclick = () => elegirModo("crear");
-elegirModo("entrar");
+for (const x of document.querySelectorAll("[data-invitado]")) x.onclick = probarSinCuenta;
 
 const ERRORES = {
   "auth/popup-closed-by-user": "Cerraste la ventana de Google antes de terminar.",
@@ -93,77 +83,143 @@ const ERRORES = {
   "auth/popup-blocked": "Tu navegador bloqueó la ventana de Google. Permítela e intenta de nuevo.",
   "auth/network-request-failed": "No hay conexión. Revisa tu internet e intenta de nuevo.",
   "auth/unauthorized-domain": "Falta autorizar esta página en Firebase (dominios autorizados).",
-  "auth/operation-not-allowed": "Falta activar Google en Firebase (Authentication).",
+  "auth/operation-not-allowed": "Falta activar esta forma de ingreso en Firebase.",
+  "auth/email-already-in-use": "Ese correo ya tiene cuenta. Inicia sesión.",
+  "auth/invalid-email": "Revisa el correo: parece incompleto.",
+  "auth/weak-password": "Elige una contraseña más larga.",
+  "auth/password-does-not-meet-requirements": "Elige una contraseña más segura.",
+  "auth/invalid-credential": "El correo o la contraseña no coinciden.",
+  "auth/wrong-password": "El correo o la contraseña no coinciden.",
+  "auth/user-not-found": "El correo o la contraseña no coinciden.",
+  "auth/too-many-requests": "Hubo muchos intentos. Espera unos minutos y prueba de nuevo.",
 };
+const error = (e) => avisar(ERRORES[e.code] || "No se pudo completar. Intenta de nuevo.");
+
 // Firebase se carga al abrir la app: si se cargara al tocar el botón, el celular podría
 // bloquear la ventana de Google.
 let fb = null,
   auth = null;
-function entrarGoogle(u) {
-  google = u;
-  const n = u.displayName || "Usuario";
+// Guarda en este dispositivo la cuenta que confirmó Firebase.
+function recibir(u) {
+  persona = u;
   let i = db.p.findIndex((q) => q.uid == u.uid);
-  if (i < 0) i = db.p.push({ n, uid: u.uid, bal: 0, hist: [] }) - 1;
-  db.p[i].n = n;
+  if (i < 0) i = db.p.push({ n: "Usuario", uid: u.uid, bal: 0, hist: [] }) - 1;
+  db.p[i].n = u.displayName?.trim() || db.p[i].n;
   elegir(i);
 }
-async function conectarGoogle() {
+async function conectar() {
   if (!GOOGLE_CONFIG || auth) return;
   fb = await import("./vendor/firebase.js");
   auth = fb.getAuth(fb.initializeApp(GOOGLE_CONFIG));
   auth.languageCode = "es";
   fb.onAuthStateChanged(auth, (u) => {
-    if (u) return google?.uid == u.uid || entrarGoogle(u);
-    google = null;
-    if (me()?.uid) elegir(-1);
+    if (u) {
+      if (persona?.uid == u.uid) return;
+      recibir(u);
+    } else {
+      persona = null;
+      if (!me()?.uid) return;
+      elegir(-1);
+    }
+    mostrar(pantalla);
   });
 }
-$("google").onclick = async () => {
-  const aviso = (t) => ($("amsg").textContent = t);
+// Ejecuta un ingreso con los botones bloqueados y lleva a Inicio si resulta.
+let ocupado = false;
+async function ingresar(accion) {
+  if (ocupado) return;
   if (!GOOGLE_CONFIG)
-    return aviso("El ingreso con Google aún no está conectado. Por ahora, entra como invitado.");
+    return avisar("El ingreso con cuenta todavía no está conectado. Puedes probar sin cuenta.");
   if (!auth) {
-    aviso("Conectando con Google. Toca el botón de nuevo en unos segundos.");
-    return conectarGoogle().catch(() => aviso(ERRORES["auth/network-request-failed"]));
+    avisar("Conectando. Intenta de nuevo en unos segundos.");
+    return conectar().catch(() => error({ code: "auth/network-request-failed" }));
   }
-  $("google").disabled = true;
-  aviso("");
+  const botones = document.querySelectorAll(".google, .puerta [type=submit]");
+  ocupado = true;
+  botones.forEach((b) => (b.disabled = true));
+  avisar("");
   try {
-    const proveedor = new fb.GoogleAuthProvider();
-    proveedor.setCustomParameters({ prompt: "select_account" });
-    const r = await fb.signInWithPopup(auth, proveedor),
-      nueva = fb.getAdditionalUserInfo(r)?.isNewUser;
-    entrarGoogle(r.user);
-    $("cmsg").textContent = nueva
-      ? "Tu cuenta quedó creada."
-      : modo == "crear"
-        ? "Ya tenías cuenta, así que iniciamos tu sesión."
-        : "Sesión iniciada.";
+    recibir(await accion());
+    $("fcrear").reset();
+    $("fentrar").reset();
+    revisarClave();
+    abrir("inicio");
   } catch (e) {
-    aviso(ERRORES[e.code] || "No se pudo entrar con Google. Intenta de nuevo.");
+    error(e);
   }
-  $("google").disabled = false;
+  ocupado = false;
+  botones.forEach((b) => (b.disabled = false));
+}
+for (const x of document.querySelectorAll(".google"))
+  x.onclick = () =>
+    ingresar(async () => {
+      const proveedor = new fb.GoogleAuthProvider();
+      proveedor.setCustomParameters({ prompt: "select_account" });
+      return (await fb.signInWithPopup(auth, proveedor)).user;
+    });
+$("fcrear").onsubmit = (e) => {
+  e.preventDefault();
+  const nombre = $("cnom").value.trim();
+  if (!nombre) return avisar("Escribe tu nombre.");
+  ingresar(async () => {
+    const { user: u } = await fb.createUserWithEmailAndPassword(
+      auth,
+      $("ccor").value.trim(),
+      $("ccla").value,
+    );
+    // La cuenta ya existe: si falla guardar el nombre, igual se entra.
+    await fb.updateProfile(u, { displayName: nombre }).catch(() => {});
+    return u;
+  });
 };
-async function salir() {
-  $("cmsg").textContent = "";
+$("fentrar").onsubmit = (e) => {
+  e.preventDefault();
+  ingresar(
+    async () =>
+      (await fb.signInWithEmailAndPassword(auth, $("ecor").value.trim(), $("ecla").value)).user,
+  );
+};
+$("olvido").onclick = async () => {
+  const correo = $("ecor").value.trim();
+  if (!correo || !$("ecor").checkValidity()) {
+    avisar("Escribe tu correo arriba y vuelve a tocar aquí.");
+    return $("ecor").focus();
+  }
+  if (!auth) return avisar("Conectando. Intenta de nuevo en unos segundos.");
+  try {
+    await fb.sendPasswordResetEmail(auth, correo);
+  } catch (e) {
+    if (e.code != "auth/user-not-found") return error(e);
+  }
+  avisar("Si ese correo tiene cuenta, te llegará un enlace para cambiar la contraseña.");
+};
+for (const x of document.querySelectorAll("[data-ver]"))
+  x.onclick = () => {
+    const c = $(x.dataset.ver),
+      ver = c.type == "password";
+    c.type = ver ? "text" : "password";
+    x.textContent = ver ? "Ocultar" : "Mostrar";
+  };
+function revisarClave() {
+  const bien = $("ccla").value.length >= 8;
+  $("cayuda").className = bien ? "bien" : "";
+  $("cayuda").textContent = bien ? "Listo, tiene 8 o más." : "Usa 8 caracteres o más.";
+}
+$("ccla").oninput = revisarClave;
+$("salir2").onclick = async () => {
   if (me()?.uid && auth) {
     try {
       await fb.signOut(auth);
     } catch (e) {
-      return ($("cmsg").textContent = "No se pudo cerrar la sesión. Intenta de nuevo.");
+      return error(e);
     }
   }
-  google = null;
+  persona = null;
   elegir(-1);
-}
-$("salir").onclick = $("salir2").onclick = salir;
-$("ircrear").onclick = () => {
-  elegirModo("crear");
-  abrir("perfil");
+  abrir("bienvenida");
 };
-$("irentrar").onclick = () => {
-  elegirModo("entrar");
-  abrir("perfil");
-};
+// Sin conexión con Firebase no se piden correos ni contraseñas.
+for (const x of document.querySelectorAll(".falta")) x.hidden = !!GOOGLE_CONFIG;
+for (const x of document.querySelectorAll(".puerta fieldset")) x.disabled = !GOOGLE_CONFIG;
 paint();
-conectarGoogle().catch(() => {});
+conectar().catch(() => {});

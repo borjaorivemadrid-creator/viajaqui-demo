@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Demo Viajaqui Colina</title>
 <meta name="claude:search" content="Demo de buscador de buses R232 en Chamisero. Se elige origen, destino, día y hora, y muestra qué recorrido sirve y su salida estimada. Fondo azul en degradado y detalles amarillos.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;800&family=Roboto:wght@500&display=swap">
 <link rel="stylesheet" href="css/estilos.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -19,27 +19,67 @@
 </head>
 <body>
 <main>
-<button id="menu" type="button" aria-expanded="false">☰ Menú</button>
-<button id="volver" type="button" hidden>‹ Volver</button>
+<header>
+<button id="volver" type="button" aria-label="Volver" hidden><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button id="menu" type="button" aria-label="Menú" aria-expanded="false"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
 <button id="yo" type="button" data-s="perfil">Ingresar</button>
+</header>
 <nav id="nav" hidden>
 <button data-s="inicio">Inicio</button><button data-s="pagar">Pagar pasaje</button><button data-s="seg">Seguir mi bus</button><button data-s="buscar">Buscar bus</button><button data-s="horarios">Horarios</button><button data-s="saldo">Mi saldo</button><button data-s="fav">Favoritos</button><button data-s="alertas">Alertas</button>
 </nav>
 <button id="fab" class="go" type="button" data-s="pagar">Pagar pasaje</button>
+<section id="bienvenida" class="puerta" hidden>
+<div class="marca"><b>Viajaqui</b><span>Demo no oficial</span></div>
+<svg viewBox="0 0 334 272" role="img" aria-label="Recorrido del R232 entre Tottus Chamisero y Parque Chamisero" class="portada">
+<path d="M30.0 34.0 L34.9 39.1 L44.2 48.5 L47.5 52.4 L52.0 59.1 L56.3 67.2 L60.3 75.5 L63.9 79.9 L68.2 83.1 L75.5 86.6 L82.8 90.0 L87.6 93.2 L91.3 96.6 L95.2 101.5 L97.9 107.3 L99.2 112.9 L99.5 120.1 L98.8 126.2 L99.5 131.3 L101.8 135.3 L105.3 139.2 L110.3 145.5 L114.3 153.0 L118.3 158.8 L123.8 164.6 L128.6 168.3 L134.0 171.6 L144.0 176.5 L149.3 179.6 L153.1 182.0 L160.0 187.3 L165.6 192.5 L176.2 203.9 L178.3 207.9 L180.2 210.7 L183.8 212.2 L186.9 213.0 L187.5 213.4 L192.9 217.2 L205.5 225.8 L212.2 228.9 L218.9 231.7 L222.1 234.5 L225.6 236.6 L229.5 237.3 L232.9 236.6 L236.2 235.0 L238.8 234.2 L247.0 234.2 L267.9 237.4 L282.4 237.3 L288.7 236.9 L292.3 237.7 L296.0 237.5 L299.3 235.2 L300.0 234.3" fill="none" stroke="#3f78ab" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path>
+<path d="M30.0 34.0 L34.9 39.1 L44.2 48.5 L47.5 52.4 L52.0 59.1 L56.3 67.2 L60.3 75.5 L63.9 79.9 L68.2 83.1 L75.5 86.6 L82.8 90.0 L87.6 93.2 L91.3 96.6 L95.2 101.5 L97.9 107.3 L99.2 112.9 L99.5 120.1 L98.8 126.2 L99.5 131.3 L101.8 135.3 L105.3 139.2 L110.3 145.5 L114.3 153.0 L118.3 158.8 L123.8 164.6 L128.6 168.3 L134.0 171.6 L144.0 176.5 L149.3 179.6" fill="none" stroke="#8fd0ff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path>
+<circle cx="30.0" cy="34.0" r="7" fill="#0d2b4a" stroke="#fff" stroke-width="3"></circle><circle cx="187.5" cy="213.4" r="7" fill="#0d2b4a" stroke="#fff" stroke-width="3"></circle><circle cx="300.0" cy="234.3" r="7" fill="#0d2b4a" stroke="#fff" stroke-width="3"></circle>
+<g transform="translate(149.3 179.6)"><circle r="20" fill="#e0a800" stroke="#fff" stroke-width="3"></circle><g fill="none" stroke="#082033" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="-8" y="-9" width="16" height="15" rx="3"></rect><path d="M-8 -1H8M-5 6V9M5 6V9M-4.500 2.500H-4M4 2.500H4.500"></path></g></g>
+<text x="46.0" y="34.0" text-anchor="start" font-size="13" font-weight="700" fill="#cfe3f6">Tottus</text><text x="173.5" y="229.4" text-anchor="end" font-size="13" font-weight="700" fill="#cfe3f6">Jumbo</text><text x="312.0" y="263.3" text-anchor="end" font-size="13" font-weight="700" fill="#cfe3f6">Parque Chamisero</text>
+</svg>
+<h1>Sabe cuándo<br>llega tu bus</h1>
+<p>Sigue tu recorrido, guarda tus viajes y paga con tu saldo.</p>
+<button class="google" type="button"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continuar con Google</button>
+<button type="button" data-s="crear">Crear cuenta con correo</button>
+<p class="aviso" role="status"></p>
+<p class="pie">¿Ya tienes cuenta? <button type="button" class="enlace" data-s="entrar">Iniciar sesión</button></p>
+<p class="pie"><button type="button" class="enlace suave" data-invitado>Probar sin cuenta</button></p>
+</section>
+<section id="crear" class="puerta" hidden>
+<h1>Crea tu cuenta</h1>
+<p class="falta">El ingreso con cuenta todavía no está conectado. <br><button type="button" class="enlace" data-invitado>Probar sin cuenta</button></p>
+<button class="google" type="button"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continuar con Google</button>
+<p class="sep">o con tu correo</p>
+<form id="fcrear"><fieldset>
+<label for="cnom">Nombre</label><input id="cnom" autocomplete="name" placeholder="Cómo te llamas" maxlength="60" required>
+<label for="ccor">Correo</label><input id="ccor" type="email" autocomplete="email" placeholder="nombre@correo.cl" required>
+<label for="ccla">Contraseña</label><div class="clave"><input id="ccla" type="password" autocomplete="new-password" required minlength="8" aria-describedby="cayuda"><button type="button" data-ver="ccla">Mostrar</button></div>
+<small id="cayuda">Usa 8 caracteres o más.</small>
+<p class="aviso" role="status"></p>
+<button class="go" type="submit">Crear cuenta</button></fieldset></form>
+<p class="pie">¿Ya tienes cuenta? <button type="button" class="enlace" data-s="entrar">Iniciar sesión</button></p>
+<p class="pie"><small>Tu nombre, correo y foto quedan en Firebase, el servicio de cuentas de Google. El saldo es ficticio y se guarda solo en este dispositivo.</small></p>
+</section>
+<section id="entrar" class="puerta" hidden>
+<h1>Inicia sesión</h1>
+<p class="falta">El ingreso con cuenta todavía no está conectado. <br><button type="button" class="enlace" data-invitado>Probar sin cuenta</button></p>
+<button class="google" type="button"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continuar con Google</button>
+<p class="sep">o con tu correo</p>
+<form id="fentrar"><fieldset>
+<label for="ecor">Correo</label><input id="ecor" type="email" autocomplete="email" placeholder="nombre@correo.cl" required>
+<label for="ecla">Contraseña</label><div class="clave"><input id="ecla" type="password" autocomplete="current-password" required><button type="button" data-ver="ecla">Mostrar</button></div>
+<button id="olvido" type="button" class="enlace">¿Olvidaste tu contraseña?</button>
+<p class="aviso" role="status"></p>
+<button class="go" type="submit">Entrar</button></fieldset></form>
+<p class="pie">¿Primera vez aquí? <button type="button" class="enlace" data-s="crear">Crear cuenta</button></p>
+</section>
 <section id="perfil" hidden>
-<div id="acceso">
-<div class="row pest"><button id="tentrar" type="button">Iniciar sesión</button><button id="tcrear" type="button">Crear cuenta</button></div>
-<h1 id="atitulo"></h1><p id="atexto"></p>
-<button id="google" type="button"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continuar con Google</button>
-<p id="amsg" role="status"></p>
-<p><small>Google nos comparte tu nombre, correo y foto para reconocer tu cuenta; quedan en Firebase, el servicio de ingreso de Google. Nunca vemos tu contraseña. El saldo es ficticio y se guarda solo en este celular. Demo no oficial de Viajaqui.</small></p>
-<p class="sep">o prueba sin cuenta</p>
-<div id="lista"></div>
-<label>Tu nombre<input id="nom" autocomplete="off"></label><button id="invitado" type="button">Entrar como invitado</button>
-</div>
-<div id="cuenta" hidden><h1>Perfil</h1>
-<article class="ficha"><img id="cfoto" alt="" width="56" height="56" referrerpolicy="no-referrer" hidden><div><b id="cnombre"></b><p id="cdetalle"></p></div></article>
-<p id="cmsg" role="status"></p><button type="button" data-s="saldo">Ver mi saldo</button><button id="salir2" type="button">Cerrar sesión</button></div></section>
+<div class="ficha"><span id="cletra" class="avatar" aria-hidden="true"></span><img id="cfoto" alt="" referrerpolicy="no-referrer" hidden><div><h1 id="cnombre"></h1><p id="cdetalle"></p></div></div>
+<article class="first saldo"><div><small>Saldo de prueba</small><span class="big" id="cbal"></span></div><button class="go" type="button" data-s="saldo">Cargar</button></article>
+<div class="filas"><button type="button" data-s="fav">Mis viajes favoritos<span id="nfav"></span></button><button type="button" data-s="saldo">Historial de pagos</button><button type="button" data-s="alertas">Alertas</button></div>
+<div id="otras" hidden><p>Otras cuentas de prueba en este dispositivo</p><div id="lista"></div></div>
+<p class="aviso" role="status"></p>
+<button id="salir2" type="button">Cerrar sesión</button></section>
 <section id="pagar" hidden><h1>Pagar pasaje</h1><article class="first"><p id="hola2"></p><span class="big" id="bal2"></span></article>
 <label>Valor del pasaje (ejemplo, no es la tarifa oficial)<input id="valor" type="number" min="1" step="1" value="1000" inputmode="numeric"></label>
 <button id="pay" class="go" type="button">Pagar con mi saldo (simulado)</button><article id="rec" role="status" hidden></article></section>
@@ -52,8 +92,8 @@
 <p id="smsg" role="status"></p><article id="linea"></article></section>
 <section id="inicio">
 <h1 id="saludo">Buenos días</h1>
-<p>¿Qué quieres hacer hoy?</p>
-<div class="tiles"><button data-s="seg">Seguir mi bus</button><button data-s="buscar">Buscar mi bus</button><button data-s="horarios">Ver horarios</button><button data-s="saldo">Cargar saldo</button><button data-s="fav">Mis favoritos</button><button data-s="alertas">Ver alertas</button></div>
+<button id="proximo" type="button" data-s="seg"><span class="arriba"><span class="chip" id="plinea"></span><span id="phacia"></span></span><span class="falta-min"><b id="pmin"></b><span id="phora"></span></span><span class="pasos" id="ppasos"></span></button>
+<div class="tiles"><button type="button" data-s="buscar"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>Buscar bus</button><button type="button" data-s="horarios"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Horarios</button><button type="button" data-s="saldo"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M15 15h2"/></svg>Mi saldo</button><button type="button" data-s="fav"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l2.500 5.200 5.500.8-4 4 1 5.700-5-2.700-5 2.700 1-5.700-4-4 5.500-.8z"/></svg>Favoritos</button></div>
 </section>
 <section id="buscar" hidden>
 <h1>¿Qué bus tomo?</h1>
@@ -71,7 +111,7 @@
 <section id="horarios" hidden><h1>Horarios</h1><div id="hor"></div></section>
 <section id="saldo" hidden><h1>Mi saldo</h1>
 <div id="login"><p>Necesitas una cuenta para cargar saldo. Las cargas son simuladas.</p>
-<button id="irentrar" class="go" type="button">Iniciar sesión</button><button id="ircrear" type="button">Crear cuenta</button></div>
+<button class="go" type="button" data-s="entrar">Iniciar sesión</button><button type="button" data-s="crear">Crear cuenta</button><button type="button" class="enlace" data-invitado>Probar sin cuenta</button></div>
 <div id="wallet" hidden>
 <article class="first"><p id="hola"></p><span class="big" id="bal"></span></article>
 <label>Cargar a<select id="quien"><option value="yo">Mi tarjeta</option><option value="otro">Otra persona</option></select></label>
@@ -81,12 +121,11 @@
 <button id="cargar" class="go" type="button">Cargar (simulado)</button>
 <p id="msg" role="status"></p>
 <h2>Historial de cargas</h2><div id="hist"><p>Aún no hay cargas.</p></div>
-<button id="salir" type="button">Cerrar sesión</button>
 </div></section>
 <section id="fav" hidden><h1>Favoritos</h1><p>Toca un viaje para buscarlo. Se guardan en este navegador.</p><div id="favs"></div></section>
 <section id="alertas" hidden><h1>Alertas</h1><p>Ejemplos inventados para la demo. No son avisos reales de Viajaqui.</p>
 <div id="avisos" tabindex="0" style="max-height:60vh;overflow-y:auto;overscroll-behavior:contain;padding-right:4px"></div></section>
-<p><small>Demo no oficial. Horarios y paraderos tomados de viajaqui.cl el 23 de diciembre de 2026. Las horas son estimadas a partir del primer bus y la frecuencia, suponiendo 3 minutos entre paraderos; en R230 y R232 desde Los Libertadores se supone hora punta de 7 a 9 y de 17 a 20. No es seguimiento en tiempo real. Tarifas: consultar en viajaqui.cl.</small></p>
+<p id="notas"><small>Demo no oficial. Horarios y paraderos tomados de viajaqui.cl el 23 de diciembre de 2026. Las horas son estimadas a partir del primer bus y la frecuencia, suponiendo 3 minutos entre paraderos; en R230 y R232 desde Los Libertadores se supone hora punta de 7 a 9 y de 17 a 20. No es seguimiento en tiempo real. Tarifas: consultar en viajaqui.cl.</small></p>
 </main>
 <script src="js/datos.js"></script>
 <script src="js/utiles.js"></script>
@@ -99,6 +138,7 @@
 <script src="js/trazados.js"></script>
 <script src="js/rutas.js"></script>
 <script src="js/seguimiento.js"></script>
+<script src="js/proximo.js"></script>
 <script src="js/favoritos.js"></script>
 <script src="js/alertas.js"></script>
 <script src="js/app.js"></script>

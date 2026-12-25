@@ -22,7 +22,8 @@ $("pay").onclick = () => {
     m = Number($("valor").value),
     r = $("rec");
   r.hidden = false;
-  if (!p) return (r.textContent = "Primero inicia sesión o entra como invitado en Perfil.");
+  if (!p)
+    return (r.textContent = "Primero inicia sesión o prueba sin cuenta: toca Ingresar, arriba.");
   if (!Number.isInteger(m) || m <= 0) return (r.textContent = "Escribe un valor válido.");
   if (m > p.bal) return (r.textContent = "Saldo insuficiente. Carga en Mi saldo desde el menú.");
   p.bal -= m;

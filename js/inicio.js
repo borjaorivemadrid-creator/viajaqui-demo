@@ -14,13 +14,26 @@ $("menu").onclick = () => {
   n.hidden = !n.hidden;
   $("menu").setAttribute("aria-expanded", !n.hidden);
 };
+// Tocar fuera del menú lo cierra.
+addEventListener("click", (e) => {
+  if ($("nav").hidden || e.target.closest("#nav, #menu")) return;
+  $("nav").hidden = true;
+  $("menu").setAttribute("aria-expanded", false);
+});
 // Cada pantalla queda en el historial del navegador, para que "atrás" vuelva a la anterior.
 let pantalla = "inicio";
+const PUERTAS = ["bienvenida", "crear", "entrar"];
 function mostrar(id) {
+  if (me() && PUERTAS.includes(id)) id = "inicio";
+  if (!me() && id == "perfil") id = "bienvenida";
+  const puerta = PUERTAS.includes(id);
+  if (id != pantalla) avisar("");
   pantalla = id;
   for (const s of document.querySelectorAll("section")) s.hidden = s.id != id;
   $("fab").hidden = id != "inicio";
-  $("volver").hidden = id == "inicio";
+  $("volver").hidden = id == "inicio" || id == "bienvenida";
+  $("menu").hidden = $("yo").hidden = $("notas").hidden = puerta;
+  document.querySelector("header").hidden = id == "bienvenida";
   $("nav").hidden = true;
   $("menu").setAttribute("aria-expanded", false);
 }
@@ -34,13 +47,15 @@ function abrir(id) {
 // Pantalla que indica la dirección, por ejemplo "#/saldo".
 function pantallaActual() {
   const id = location.hash.slice(2);
-  return document.querySelector(`[data-s="${CSS.escape(id)}"]`) ? id : "inicio";
+  if ([...document.querySelectorAll("section")].some((s) => s.id == id)) return id;
+  return me() ? "inicio" : "bienvenida";
 }
 for (const x of document.querySelectorAll("[data-s]")) x.onclick = () => abrir(x.dataset.s);
 $("volver").onclick = () => {
   if (history.state?.paso) return history.back();
-  history.replaceState(null, "", "#/inicio");
-  mostrar("inicio");
+  const id = PUERTAS.includes(pantalla) ? "bienvenida" : "inicio";
+  history.replaceState(null, "", "#/" + id);
+  mostrar(id);
 };
 addEventListener("popstate", () => {
   mostrar(pantallaActual());

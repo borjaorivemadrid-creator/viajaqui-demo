@@ -157,6 +157,7 @@ $("full").onclick = () => {
 };
 cerrar.onclick = () => history.back();
 function restart() {
+  pintarProximo();
   aviso = false;
   $("smsg").textContent = "";
   clearInterval(timer);
