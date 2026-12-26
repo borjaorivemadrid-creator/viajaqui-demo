@@ -9,7 +9,15 @@ $("a").value = "Tottus Chamisero";
 $("b").value = "Parque Chamisero";
 const now = new Date();
 $("t").value = hm(now.getHours() * 60 + now.getMinutes());
-$("d").value = now.getDay() == 6 ? 1 : now.getDay() == 0 ? 2 : 0;
+$("d").value = tipoDia(now.getDay());
+// Cuando ya no quedan buses: el primero de mañana, o el primero del día elegido si no es hoy.
+const sinBuses = ({ h, horario, i }, a) =>
+  $("d").value == tipoDia(new Date().getDay())
+    ? "Hoy ya no quedan buses. Mañana pasa por " + a + " a las " + hm(manana(horario, i))
+    : "Ya no quedan buses a esa hora. El primero del día pasa por " +
+      a +
+      " a las " +
+      hm(min(h[0]) + 3 * i);
 function show() {
   const a = $("a").value,
     b = $("b").value,
@@ -37,7 +45,7 @@ function show() {
         x,
         i,
       ) => `<article class="${i == 0 && x.m != null ? "first" : ""}"><span class="chip">${x.r.n}</span> dirección ${x.hacia}
-  <span class="big">${x.m == null ? "No quedan buses hoy" : (x.off ? "Llega a " : "Sale de ") + a + " a las " + hm(x.m)}</span>
+  <span class="big">${x.m == null ? sinBuses(x, a) : (x.off ? "Llega a " : "Sale de ") + a + " a las " + hm(x.m)}</span>
   
   <p>Desde ${x.paraderos[0][0]}. Primer bus ${x.h[0]}, último ${x.h[1]}. Cada ${x.h[2]}${x.h[3] ? " a " + x.h[3] : ""} min.</p><button type="button" data-t="${x.r.n}|${x.s}" data-i="${x.i}">Seguir este bus</button></article>${x.m == null ? "" : `<details><summary><span class="chip">${x.r.n}</span> Siguiente bus</summary><div>${x.n == null ? "Es el último bus del día." : (x.off ? "Llega a " : "Sale de ") + a + " a las " + hm(x.n)}</div></details>`}`,
     )

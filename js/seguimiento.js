@@ -3,7 +3,6 @@
 // Simulación de administrador: segundos por tramo entre paraderos.
 const SEG_TRAMO = 8;
 let path = [],
-  aviso = false,
   timer,
   sim = null;
 for (const r of R)
@@ -71,16 +70,15 @@ function track() {
   const [n, o] = $("sr").value.split("|"),
     { hacia, horario: h } = R.find((q) => q.n == n).sentidos[o],
     d = new Date();
-  const day = d.getDay() == 6 ? 1 : d.getDay() == 0 ? 2 : 0,
-    now = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
+  const now = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
   const me = +$("sp").value,
-    arr = next(h[day], now, me * 3)[0];
+    arr = next(h[tipoDia(d.getDay())], now, me * 3)[0];
   let run = arr != null && now >= arr - me * 3,
     pos = run ? (now - (arr - me * 3)) / 3 : 0,
     left = arr == null ? null : Math.ceil(arr - now);
   let texto =
     arr == null
-      ? "No quedan buses hoy"
+      ? "Hoy ya no quedan buses. Mañana pasa por " + path[me] + " a las " + hm(manana(h, me))
       : left <= 0
         ? "Tu bus está en el paradero"
         : "El bus llegará a las " + hm(arr) + " (en " + left + " min)";
@@ -106,13 +104,6 @@ function track() {
             : "el bus ya pasó por tu paradero");
   }
   if ($("eta").textContent != texto) $("eta").textContent = texto;
-  if (aviso && run && left <= 6) {
-    $("smsg").textContent = "🔔 Tu bus está cerca.";
-    aviso = false;
-    try {
-      navigator.vibrate(300);
-    } catch (e) {}
-  }
   if (map) {
     const key = $("sr").value + "|" + me;
     if (key != drawn) {
@@ -169,7 +160,6 @@ $("full").onclick = () => {
 };
 cerrar.onclick = () => history.back();
 function restart() {
-  aviso = false;
   $("smsg").textContent = "";
   clearInterval(timer);
   track();
@@ -200,19 +190,5 @@ $("out").addEventListener("click", (e) => {
   document.querySelector("[data-s=seg]").click();
   scrollTo(0, 0);
 });
-$("avisar").onclick = () => {
-  aviso = true;
-  $("smsg").textContent = "Te avisaremos en esta pantalla cuando falten 6 minutos.";
-  track();
-};
-$("share").onclick = async () => {
-  const t = `Voy en el ${$("sr").selectedOptions[0].text}. ${$("eta").textContent} a ${path[$("sp").value]} (demo).`;
-  try {
-    await navigator.clipboard.writeText(t);
-    $("smsg").textContent = "Copiado para pegar en un chat: " + t;
-  } catch (e) {
-    $("smsg").textContent = "Copia este mensaje: " + t;
-  }
-};
 $("lleno").onclick = () =>
   ($("smsg").textContent = "Gracias. Reporte de bus lleno registrado (simulado).");

@@ -45,3 +45,7 @@ function opciones(a, b) {
     }
   return lista;
 }
+// Tipo de día para los horarios: 0 lunes a viernes, 1 sábado, 2 domingo.
+const tipoDia = (x) => (x == 6 ? 1 : x == 0 ? 2 : 0);
+// Minuto en que el primer bus de mañana pasa por el paradero número "i" del recorrido.
+const manana = (horario, i) => min(horario[tipoDia((new Date().getDay() + 1) % 7)][0]) + 3 * i;

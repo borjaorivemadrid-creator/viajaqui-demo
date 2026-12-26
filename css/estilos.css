@@ -199,6 +199,12 @@ header button {
 #yo.avatar {
   padding: 0;
   border: 0;
+  overflow: hidden;
+}
+#yo img {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
 }
 .avatar {
   display: grid;

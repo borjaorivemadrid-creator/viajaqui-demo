@@ -18,12 +18,22 @@ const save = () => {
 // Persona conectada con Google o correo (o null). Cada cuenta se reconoce por su "uid".
 let persona = null;
 const me = () => db.p[db.cur];
+// Arriba a la derecha: la foto de la cuenta, o la inicial si no tiene o no se puede cargar.
+function pintarYo(p) {
+  $("yo").textContent = p ? letra(p) : "Ingresar";
+  $("yo").className = p ? "avatar" : "";
+  if (!p?.foto) return;
+  const img = new Image();
+  img.alt = "";
+  img.referrerPolicy = "no-referrer";
+  img.onload = () => me() == p && $("yo").replaceChildren(img);
+  img.src = p.foto;
+}
 function paint() {
   const p = me();
   user = p && p.n != INVITADO ? p.n.split(" ")[0] : "";
   greet();
-  $("yo").textContent = p ? letra(p) : "Ingresar";
-  $("yo").className = p ? "avatar" : "";
+  pintarYo(p);
   $("yo").setAttribute("aria-label", p ? "Mi perfil" : "Ingresar");
   $("login").hidden = !!p;
   $("wallet").hidden = !p;
@@ -42,10 +52,14 @@ function paint() {
   $("cdetalle").textContent = p?.uid
     ? persona?.email || "Cuenta conectada"
     : "Cuenta de prueba en este dispositivo";
-  const foto = p?.uid && persona?.photoURL;
+  const foto = p?.foto;
   $("cfoto").hidden = !foto;
   $("cletra").hidden = !!foto;
   if (foto) $("cfoto").src = foto;
+  $("cfoto").onerror = () => {
+    $("cfoto").hidden = true;
+    $("cletra").hidden = false;
+  };
   const invitados = db.p.map((q, i) => [q, i]).filter(([q, i]) => !q.uid && i != db.cur);
   $("otras").hidden = !p || !!p.uid || !invitados.length;
   $("lista").replaceChildren(
@@ -105,6 +119,7 @@ function recibir(u) {
   let i = db.p.findIndex((q) => q.uid == u.uid);
   if (i < 0) i = db.p.push({ n: "Usuario", uid: u.uid, bal: 0, hist: [] }) - 1;
   db.p[i].n = u.displayName?.trim() || db.p[i].n;
+  db.p[i].foto = u.photoURL || "";
   elegir(i);
 }
 async function conectar() {
