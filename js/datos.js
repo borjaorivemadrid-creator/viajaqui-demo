@@ -17,10 +17,15 @@ const SALIDA_CHAMISERO = [
   ["Tottus Chamisero", -33.30521, -70.664556],
 ];
 const LIBERTADORES = [
-  ["Arauco Outlet", -33.3283453, -70.6999994],
-  ["Parque Industrial Los Libertadores", -33.2999879, -70.6998586],
+  ["Arauco Outlet", -33.3291519, -70.6990143],
   ["El Alba 1", -33.303081, -70.682714],
   ["El Alba 3", -33.3035804, -70.6690542],
+];
+// Los mismos, al revés: el outlet va al frente, en la otra calzada de la autopista (estimado).
+const HACIA_LIBERTADORES = [
+  ["El Alba 3", -33.3035804, -70.6690542],
+  ["El Alba 1", -33.303081, -70.682714],
+  ["Arauco Outlet", -33.329302, -70.699178],
 ];
 const PIEDRA_ROJA = [
   ["Clínica Alemana", -33.2866288, -70.6528804],
@@ -61,7 +66,7 @@ const R = [
           ...DESDE_PIEDRA_ROJA,
           ...ENTRADA_CHAMISERO,
           ...SALIDA_CHAMISERO,
-          ...[...LIBERTADORES].reverse(),
+          ...HACIA_LIBERTADORES,
         ],
         horario: [
           ["06:00", "20:35", 45],

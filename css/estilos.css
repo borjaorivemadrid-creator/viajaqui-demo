@@ -522,14 +522,14 @@ nav button {
   width: 28px;
   border-radius: 5px;
 }
-.lhecho,
-.lfalta {
+.lhecho {
   height: 7px;
   background: #1a73e8;
 }
 .lfalta {
+  height: 5px;
   margin-left: 14px;
-  opacity: 0.5;
+  background: radial-gradient(circle, #1a73e8 2.5px, transparent 3px) 0 0 / 7px 5px;
 }
 .bus {
   position: relative;

@@ -1,7 +1,6 @@
 // Tarjeta de Inicio: próximo bus del viaje predeterminado, que se elige en "Favoritos".
 
-const corto = (s) =>
-  s.replace("Tottus Chamisero", "Tottus").replace("Industrial Los Libertadores", "Industrial");
+const corto = (s) => s.replace("Tottus Chamisero", "Tottus");
 const tipoDia = (x) => (x == 6 ? 1 : x == 0 ? 2 : 0);
 // Bus que llega primero para ir de "a" a "b". Si hoy no quedan, "llega" no tiene valor.
 function busDe([a, b]) {

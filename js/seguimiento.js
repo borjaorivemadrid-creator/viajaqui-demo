@@ -25,7 +25,8 @@ if (window.L) {
     attribution: "© OpenStreetMap",
   }).addTo(map);
   layer = L.layerGroup().addTo(map);
-  fondo = L.polyline([], { color: AZUL, weight: 7, opacity: 0.4 });
+  // Lo que falta va punteado; lo ya recorrido lo tapa con una línea continua.
+  fondo = L.polyline([], { color: AZUL, weight: 5, opacity: 0.9, dashArray: "1 9" });
   hecho = L.polyline([], { color: AZUL, weight: 7, opacity: 1 });
   marca = L.marker([0, 0], {
     icon: L.divIcon({
