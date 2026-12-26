@@ -24,3 +24,24 @@ const el = (tag, txt) => {
 };
 const fmt = (n) => "$" + n.toLocaleString("es-CL");
 const stamp = () => new Date().toLocaleString("es-CL");
+// Nombres de los paraderos de un recorrido en una dirección.
+const nombres = (r, s) => r.sentidos[s].paraderos.map((p) => p[0]);
+// El bus pasa dos veces por algunos paraderos: la segunda se aclara en el nombre.
+const etiqueta = (lista, i) => lista[i] + (lista.indexOf(lista[i]) < i ? " (segunda pasada)" : "");
+// Buses que sirven para ir de "a" a "b": recorrido, dirección y dónde se sube uno.
+// Si el bus pasa dos veces por un paradero, se elige el viaje más corto.
+function opciones(a, b) {
+  const lista = [];
+  for (const r of R)
+    for (const s of ["1", "0"]) {
+      const l = nombres(r, s);
+      let mejor;
+      for (let i = 0; i < l.length; i++) {
+        const j = l[i] == a ? l.indexOf(b, i) : -1;
+        if (j >= 0 && (!mejor || j - i < mejor.largo))
+          mejor = { r, s, i, largo: j - i, ...r.sentidos[s] };
+      }
+      if (mejor) lista.push(mejor);
+    }
+  return lista;
+}

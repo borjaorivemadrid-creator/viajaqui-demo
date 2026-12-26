@@ -7,39 +7,19 @@ function acumular(linea) {
   let total = 0;
   return linea.map((p, i) => (total += i ? metros(linea[i - 1], p) : 0));
 }
-// Circuito completo de cada recorrido: ida, vuelta en la rotonda y regreso.
+// Una ruta por recorrido y dirección, por ejemplo "R232|1".
 const rutas = {};
-for (const { n } of R) {
-  const ida = TRAZADOS[n + "|1"],
-    vuelta = TRAZADOS[n + "|0"],
-    antes = [...ida.linea, ...ida.giro.slice(1)],
-    linea = [...antes, ...vuelta.linea.slice(1)],
-    acum = acumular(linea),
-    metrosDe = (lista, desde) => lista.map((i) => acum[desde + i]);
-  rutas[n] = {
-    linea,
-    acum,
-    // Punto donde termina la ida y empieza el regreso.
-    corte: ida.linea.length - 1,
-    // Metros desde el inicio del circuito hasta cada paradero, por sentido.
-    paraderos: {
-      1: metrosDe(ida.paraderos, 0),
-      0: metrosDe(vuelta.paraderos, antes.length - 1),
-    },
-  };
+for (const [id, { linea, paraderos }] of Object.entries(TRAZADOS)) {
+  const acum = acumular(linea);
+  // "paraderos" son los metros desde el inicio hasta cada uno.
+  rutas[id] = { linea, acum, paraderos: paraderos.map((i) => acum[i]) };
 }
-// Coordenadas de los paraderos: cada sentido tiene los suyos, uno a cada lado de la calle.
-const coords = (names, sentido) => names.map((n) => (sentido == "1" ? P : V)[n]);
-// Metros recorridos en el circuito: "pos" 1.5 es a mitad de camino entre el segundo y el
-// tercer paradero. Después del último de la ida, la parte decimal es el avance de la vuelta
-// en la rotonda; el regreso termina en su último paradero.
-function avance(ruta, sentido, pos) {
-  const hitos = [...ruta.paraderos[sentido]];
-  if (sentido == "1") hitos.push(ruta.paraderos[0][0]);
-  const k = Math.min(Math.floor(pos), hitos.length - 2);
-  return hitos[k] + (hitos[k + 1] - hitos[k]) * Math.min(1, pos - k);
+// Metros recorridos: "pos" 1.5 es a mitad de camino entre el segundo y el tercer paradero.
+function avance({ paraderos }, pos) {
+  const k = Math.min(Math.floor(pos), paraderos.length - 2);
+  return paraderos[k] + (paraderos[k + 1] - paraderos[k]) * Math.min(1, pos - k);
 }
-// Punto del circuito a "m" metros del inicio, y el índice del punto siguiente.
+// Punto de la ruta a "m" metros del inicio, y el índice del punto siguiente.
 function puntoEn(ruta, m) {
   let i = ruta.acum.findIndex((x) => x > m);
   if (i < 0) i = ruta.linea.length - 1;
@@ -48,16 +28,15 @@ function puntoEn(ruta, m) {
     f = Math.min(1, (m - ruta.acum[i - 1]) / (ruta.acum[i] - ruta.acum[i - 1]));
   return { punto: [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], i };
 }
-// Parte del circuito entre dos distancias, separada en ida y regreso.
-function trozo(ruta, desde, hasta) {
-  const a = puntoEn(ruta, desde),
-    b = puntoEn(ruta, hasta),
-    c = ruta.corte,
-    tramo = (x, y) => (x < y ? ruta.linea.slice(x, y) : []);
-  return {
-    ida:
-      a.i > c ? [] : [a.punto, ...tramo(a.i, Math.min(b.i, c + 1)), ...(b.i > c ? [] : [b.punto])],
-    vuelta:
-      b.i <= c ? [] : [...(a.i > c ? [a.punto] : []), ...tramo(Math.max(a.i, c), b.i), b.punto],
-  };
+// Parte de la ruta desde el inicio hasta "m" metros.
+function recorrido(ruta, m) {
+  const { punto, i } = puntoEn(ruta, m);
+  return [...ruta.linea.slice(0, i), punto];
+}
+// Hacia dónde avanza el bus, en grados: 0 es hacia arriba del mapa y 90 hacia la derecha.
+function rumbo(ruta, m) {
+  const total = ruta.acum[ruta.acum.length - 1],
+    a = puntoEn(ruta, Math.max(0, m - 12)).punto,
+    b = puntoEn(ruta, Math.min(total, m + 12)).punto;
+  return (Math.atan2((b[1] - a[1]) * 92930, (b[0] - a[0]) * 111195) * 180) / Math.PI;
 }

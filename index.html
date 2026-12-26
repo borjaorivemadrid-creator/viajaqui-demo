@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Demo Viajaqui Colina</title>
-<meta name="claude:search" content="Demo de buscador de buses R232 en Chamisero. Se elige origen, destino, día y hora, y muestra qué recorrido sirve y su salida estimada. Fondo azul en degradado y detalles amarillos.">
+<meta name="claude:search" content="Demo de buscador de buses R232 entre Los Libertadores, Chamisero y Piedra Roja. Se elige origen, destino, día y hora, y muestra qué recorrido sirve y su salida estimada. Fondo azul en degradado y detalles amarillos.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;800&family=Roboto:wght@500&display=swap">
 <link rel="stylesheet" href="css/estilos.css">
 <link rel="manifest" href="manifest.webmanifest">
@@ -30,7 +30,7 @@
 <button id="fab" class="go" type="button" data-s="pagar">Pagar pasaje</button>
 <section id="bienvenida" class="puerta" hidden>
 <div class="marca"><b>Viajaqui</b><span>Demo no oficial</span></div>
-<svg viewBox="0 0 334 272" role="img" aria-label="Recorrido del R232 entre Tottus Chamisero y Parque Chamisero" class="portada">
+<svg viewBox="0 0 334 272" role="img" aria-label="Parte del recorrido R232, entre Tottus Chamisero y Parque Chamisero" class="portada">
 <path d="M30.0 34.0 L34.9 39.1 L44.2 48.5 L47.5 52.4 L52.0 59.1 L56.3 67.2 L60.3 75.5 L63.9 79.9 L68.2 83.1 L75.5 86.6 L82.8 90.0 L87.6 93.2 L91.3 96.6 L95.2 101.5 L97.9 107.3 L99.2 112.9 L99.5 120.1 L98.8 126.2 L99.5 131.3 L101.8 135.3 L105.3 139.2 L110.3 145.5 L114.3 153.0 L118.3 158.8 L123.8 164.6 L128.6 168.3 L134.0 171.6 L144.0 176.5 L149.3 179.6 L153.1 182.0 L160.0 187.3 L165.6 192.5 L176.2 203.9 L178.3 207.9 L180.2 210.7 L183.8 212.2 L186.9 213.0 L187.5 213.4 L192.9 217.2 L205.5 225.8 L212.2 228.9 L218.9 231.7 L222.1 234.5 L225.6 236.6 L229.5 237.3 L232.9 236.6 L236.2 235.0 L238.8 234.2 L247.0 234.2 L267.9 237.4 L282.4 237.3 L288.7 236.9 L292.3 237.7 L296.0 237.5 L299.3 235.2 L300.0 234.3" fill="none" stroke="#3f78ab" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path>
 <path d="M30.0 34.0 L34.9 39.1 L44.2 48.5 L47.5 52.4 L52.0 59.1 L56.3 67.2 L60.3 75.5 L63.9 79.9 L68.2 83.1 L75.5 86.6 L82.8 90.0 L87.6 93.2 L91.3 96.6 L95.2 101.5 L97.9 107.3 L99.2 112.9 L99.5 120.1 L98.8 126.2 L99.5 131.3 L101.8 135.3 L105.3 139.2 L110.3 145.5 L114.3 153.0 L118.3 158.8 L123.8 164.6 L128.6 168.3 L134.0 171.6 L144.0 176.5 L149.3 179.6" fill="none" stroke="#8fd0ff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path>
 <circle cx="30.0" cy="34.0" r="7" fill="#0d2b4a" stroke="#fff" stroke-width="3"></circle><circle cx="187.5" cy="213.4" r="7" fill="#0d2b4a" stroke="#fff" stroke-width="3"></circle><circle cx="300.0" cy="234.3" r="7" fill="#0d2b4a" stroke="#fff" stroke-width="3"></circle>
@@ -84,10 +84,10 @@
 <label>Valor del pasaje (ejemplo, no es la tarifa oficial)<input id="valor" type="number" min="1" step="1" value="1000" inputmode="numeric"></label>
 <button id="pay" class="go" type="button">Pagar con mi saldo (simulado)</button><article id="rec" role="status" hidden></article></section>
 <section id="seg" hidden><h1>Seguir mi bus</h1><p>Posición estimada con la hora de tu teléfono y los horarios. No es GPS y los buses del mapa son simulados.</p>
-<label>Recorrido y sentido<select id="sr"></select></label><label>Mi paradero<select id="sp"></select></label>
+<label>Recorrido y dirección<select id="sr"></select></label><label>Mi paradero<select id="sp"></select></label>
 <article class="first" role="status"><span class="big" id="eta"></span></article>
 <div id="map" aria-label="Mapa del recorrido" style="height:380px;margin-top:14px;border-radius:20px;background:#e8eaed;color:#202124;position:relative;z-index:0"></div>
-<p class="leyenda"><span class="lida"></span>Ida<span class="lvuelta"></span>Vuelta</p>
+<p class="leyenda"><span class="lhecho"></span>Ya recorrido<span class="lfalta"></span>Le falta</p>
 <div class="row"><button id="full" type="button">Pantalla completa</button><button id="centrar" type="button">Ver recorrido</button></div>
 <button id="simular" type="button">Admin: simular salida del bus</button><button id="avisar" type="button">Avisarme cuando esté cerca</button><button id="share" type="button">Compartir mi viaje</button><button id="lleno" type="button">Reportar bus lleno</button>
 <p id="smsg" role="status"></p><article id="linea"></article></section>
@@ -127,7 +127,7 @@
 <section id="fav" hidden><h1>Favoritos</h1><p>El viaje predeterminado aparece arriba en Inicio. Se guardan en este dispositivo.</p><div id="favs"></div></section>
 <section id="alertas" hidden><h1>Alertas</h1><p>Ejemplos inventados para la demo. No son avisos reales de Viajaqui.</p>
 <div id="avisos" tabindex="0" style="max-height:60vh;overflow-y:auto;overscroll-behavior:contain;padding-right:4px"></div></section>
-<p id="notas"><small>Demo no oficial. Horarios y paraderos tomados de viajaqui.cl el 23 de diciembre de 2026. Las horas son estimadas a partir del primer bus y la frecuencia, suponiendo 3 minutos entre paraderos; en R230 y R232 desde Los Libertadores se supone hora punta de 7 a 9 y de 17 a 20. No es seguimiento en tiempo real. Tarifas: consultar en viajaqui.cl.</small></p>
+<p id="notas"><small>Demo no oficial. Horarios tomados de viajaqui.cl el 23 de diciembre de 2026. Ubicación de los paraderos y trazado aproximados. Las horas son estimadas a partir del primer bus y la frecuencia, suponiendo 3 minutos entre paraderos; en R230 y R232 desde Los Libertadores se supone hora punta de 7 a 9 y de 17 a 20. No es seguimiento en tiempo real. Tarifas: consultar en viajaqui.cl.</small></p>
 </main>
 <script src="js/datos.js"></script>
 <script src="js/utiles.js"></script>

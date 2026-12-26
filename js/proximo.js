@@ -1,22 +1,23 @@
 // Tarjeta de Inicio: próximo bus del viaje predeterminado, que se elige en "Favoritos".
 
-const corto = (s) => s.replace("Tottus Chamisero", "Tottus");
+const corto = (s) =>
+  s.replace("Tottus Chamisero", "Tottus").replace("Industrial Los Libertadores", "Industrial");
 const tipoDia = (x) => (x == 6 ? 1 : x == 0 ? 2 : 0);
 // Bus que llega primero para ir de "a" a "b". Si hoy no quedan, "llega" no tiene valor.
 function busDe([a, b]) {
   const d = new Date(),
     ahora = d.getHours() * 60 + d.getMinutes();
-  return R.filter((r) => r.stops.includes(a) && r.stops.includes(b))
-    .map((r) => {
-      const ida = r.stops.indexOf(a) < r.stops.indexOf(b),
-        h = ida ? r.out : r.back,
-        off = 3 * (ida ? r.stops.indexOf(a) : r.stops.length - 1 - r.stops.indexOf(a));
+  return opciones(a, b)
+    .map(({ r, s, i, horario }) => {
+      const off = 3 * i,
+        llega = next(horario[tipoDia(d.getDay())], ahora, off)[0];
       return {
-        recorrido: r.n + "|" + (ida ? 1 : 0),
+        recorrido: r.n + "|" + s,
+        parada: i,
         n: r.n,
-        llega: next(h[tipoDia(d.getDay())], ahora, off)[0],
-        faltan: next(h[tipoDia(d.getDay())], ahora, off)[0] - ahora,
-        manana: min(h[tipoDia((d.getDay() + 1) % 7)][0]) + off,
+        llega,
+        faltan: llega - ahora,
+        manana: min(horario[tipoDia((d.getDay() + 1) % 7)][0]) + off,
       };
     })
     .sort((x, y) => (x.llega ?? 9999) - (y.llega ?? 9999))[0];
@@ -53,10 +54,10 @@ function pintarProximo() {
 $("proximo").onclick = () => {
   const bus = pred && busDe(pred);
   if (!bus) return abrir(favs.length ? "fav" : "buscar");
-  if ($("sr").value != bus.recorrido || $("sp").value != pred[0]) {
+  if ($("sr").value != bus.recorrido || $("sp").value != bus.parada) {
     $("sr").value = bus.recorrido;
     $("sr").onchange();
-    setRoute(pred[0]);
+    setRoute(pred[0], bus.parada);
   }
   abrir("seg");
 };

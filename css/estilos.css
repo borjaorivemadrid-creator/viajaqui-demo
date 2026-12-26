@@ -522,14 +522,40 @@ nav button {
   width: 28px;
   border-radius: 5px;
 }
-.lida {
-  height: 10px;
+.lhecho,
+.lfalta {
+  height: 7px;
   background: #1a73e8;
 }
-.lvuelta {
-  height: 4px;
+.lfalta {
   margin-left: 14px;
-  background: #f29900;
+  opacity: 0.5;
+}
+.bus {
+  position: relative;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #e0a800;
+  font-size: 20px;
+  line-height: 28px;
+  text-align: center;
+}
+.flecha {
+  position: absolute;
+  inset: -14px;
+}
+.flecha::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-top: 0;
+  border-bottom: 9px solid #0d2b4a;
 }
 #linea h2 {
   margin: 0 0 4px;
