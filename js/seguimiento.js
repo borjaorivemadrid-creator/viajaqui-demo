@@ -17,7 +17,7 @@ const ABORDO = "viajaqui-abordo",
   ESPERA_FIN = 3;
 const minutoDe = (d) => d.getHours() * 60 + d.getMinutes();
 const sigueViaje = (v) =>
-  v.dia == new Date().toDateString() && minutoDe(new Date()) < v.llega + 3 * v.largo + ESPERA_FIN;
+  v.dia == new Date().toDateString() && minutoDe(new Date()) < v.llega + v.demora + ESPERA_FIN;
 function subir(v) {
   abordo = v;
   try {
@@ -123,11 +123,11 @@ function track() {
   path = nombres(viaje.r, viaje.s);
   const d = new Date(),
     now = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60,
-    { i: me, largo, llega: arr, hacia } = viaje,
+    { i: me, largo, llega: arr, hacia, espera, demora } = viaje,
     destino = me + largo,
     lugar = path[destino];
-  let run = arr != null && now >= arr - me * 3,
-    pos = run ? (now - (arr - me * 3)) / 3 : 0,
+  let run = arr != null && now >= arr - espera,
+    pos = run ? posicionEn(rutas[viaje.id], now - (arr - espera)) : 0,
     left = arr == null ? null : Math.max(0, Math.ceil(arr - now));
   // El aviso salta a los 6 minutos, o a un paradero de distancia en la simulación.
   let cerca = run && !abordo && left <= 6,
@@ -139,13 +139,13 @@ function track() {
           : "El bus llegará a las " + hm(arr) + " (en " + left + " min)",
     texto2 =
       arr == null
-        ? "Llegarías a " + lugar + " a las " + hm(viaje.manana + 3 * largo) + "."
-        : `Llegas a ${lugar} a las ${hm(arr + 3 * largo)}, en ${left + 3 * largo} min.`;
+        ? "Llegarías a " + lugar + " a las " + hm(viaje.manana + demora) + "."
+        : `Llegas a ${lugar} a las ${hm(arr + demora)}, en ${left + demora} min.`;
   if (abordo) {
-    const falta = Math.max(0, Math.ceil(arr + 3 * largo - now));
+    const falta = Math.max(0, Math.ceil(arr + demora - now));
     pos = Math.min(pos, destino);
     texto = falta ? "Vas en camino a " + lugar : "Llegaste a " + lugar;
-    texto2 = falta ? `Llegas a las ${hm(arr + 3 * largo)}, en ${falta} min.` : "";
+    texto2 = falta ? `Llegas a las ${hm(arr + demora)}, en ${falta} min.` : "";
   }
   $("perdido").hidden = !abordo || sim != null || !texto2;
   $("avisar").hidden = !!abordo && sim == null;

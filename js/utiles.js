@@ -28,7 +28,8 @@ const stamp = () => new Date().toLocaleString("es-CL");
 const nombres = (r, s) => r.sentidos[s].paraderos.map((p) => p[0]);
 // El bus pasa dos veces por algunos paraderos: la segunda se aclara en el nombre.
 const etiqueta = (lista, i) => lista[i] + (lista.indexOf(lista[i]) < i ? " (segunda pasada)" : "");
-// Buses que sirven para ir de "a" a "b": recorrido, dirección y dónde se sube uno.
+// Buses que sirven para ir de "a" a "b": recorrido, dirección, dónde se sube uno, los minutos
+// desde la salida del bus hasta ahí ("espera") y los que dura el viaje ("demora").
 // Si el bus pasa dos veces por un paradero, se elige el viaje más corto.
 function opciones(a, b) {
   const lista = [];
@@ -42,11 +43,23 @@ function opciones(a, b) {
         if (j >= 0 && (!mejor || j - i < mejor.largo))
           mejor = { r, s, i, largo: j - i, ...r.sentidos[s] };
       }
-      if (mejor) lista.push(mejor);
+      if (!mejor) continue;
+      const { minutos } = rutas[r.n + "|" + s],
+        espera = minutos[mejor.i];
+      lista.push({ ...mejor, espera, demora: minutos[mejor.i + mejor.largo] - espera });
     }
   return lista;
 }
-// Tipo de día para los horarios: 0 lunes a viernes, 1 sábado, 2 domingo.
-const tipoDia = (x) => (x == 6 ? 1 : x == 0 ? 2 : 0);
-// Minuto en que el primer bus de mañana pasa por el paradero número "i" del recorrido.
-const manana = (horario, i) => min(horario[tipoDia((new Date().getDay() + 1) % 7)][0]) + 3 * i;
+// Horario que corre en una fecha: 0 lunes a viernes, 1 sábado, 2 domingo o festivo.
+function tipoDia(d) {
+  const dos = (n) => String(n).padStart(2, "0"),
+    fecha = [d.getFullYear(), dos(d.getMonth() + 1), dos(d.getDate())].join("-");
+  if (d.getDay() == 0 || FESTIVOS.includes(fecha)) return 2;
+  return d.getDay() == 6 ? 1 : 0;
+}
+// Minuto en que pasa el primer bus de mañana, a "espera" minutos de la salida.
+function manana(horario, espera) {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return min(horario[tipoDia(d)][0]) + espera;
+}

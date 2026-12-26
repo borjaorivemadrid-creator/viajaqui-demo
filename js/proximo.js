@@ -8,14 +8,14 @@ function busDe([a, b], id) {
     ahora = d.getHours() * 60 + d.getMinutes();
   return opciones(a, b)
     .map((x) => {
-      const llega = next(x.horario[tipoDia(d.getDay())], ahora, 3 * x.i)[0];
+      const llega = next(x.horario[tipoDia(d)], ahora, x.espera)[0];
       return {
         ...x,
         n: x.r.n,
         id: x.r.n + "|" + x.s,
         llega,
         faltan: llega - ahora,
-        manana: manana(x.horario, x.i),
+        manana: manana(x.horario, x.espera),
       };
     })
     .filter((x) => !id || x.id == id)

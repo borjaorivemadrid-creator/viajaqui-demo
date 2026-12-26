@@ -81,7 +81,7 @@
 <div id="otras" hidden><p>Otras cuentas de prueba en este dispositivo</p><div id="lista"></div></div>
 <p class="aviso" role="status"></p>
 <button id="salir2" type="button">Cerrar sesión</button>
-<details class="sobre"><summary>Sobre esta demo</summary><p>Demo no oficial, sin relación con Viajaqui. El saldo, los pagos y los pasajes son simulados.</p><p>Horarios y tarifas tomados de viajaqui.cl en diciembre de 2026. Pueden cambiar: confírmalos en viajaqui.cl.</p><p>Las horas son estimadas con el primer bus y la frecuencia. Se suponen 3 minutos entre paraderos y, desde Los Libertadores, hora punta de 7 a 9 y de 17 a 20. No es seguimiento en tiempo real.</p><p>La ubicación de los paraderos y el trazado son aproximados.</p></details></section>
+<details class="sobre"><summary>Sobre esta demo</summary><p>Demo no oficial, sin relación con Viajaqui. El saldo, los pagos y los pasajes son simulados.</p><p>Horarios y tarifas tomados de viajaqui.cl en diciembre de 2026. Pueden cambiar: confírmalos en viajaqui.cl.</p><p>Las horas son estimadas con el primer bus y la frecuencia. El tiempo entre paraderos se calcula con la distancia, suponiendo 30 km por hora en promedio. Desde Los Libertadores se supone hora punta de 7 a 9 y de 17 a 20. No es seguimiento en tiempo real.</p><p>La ubicación de los paraderos y el trazado son aproximados.</p></details></section>
 <section id="pagar" hidden><h1>Pagar pasaje</h1><article class="first"><p id="hola2"></p><span class="big" id="bal2"></span></article>
 <label>Tipo de pasaje<select id="tarifa"></select></label>
 <button id="pay" class="go" type="button"></button><p id="rec" role="status" hidden></p>
@@ -131,6 +131,8 @@
 <p id="notas"><small>Demo no oficial. Horas estimadas; saldo y pagos simulados.</small></p>
 </main>
 <script src="js/datos.js"></script>
+<script src="js/trazados.js"></script>
+<script src="js/rutas.js"></script>
 <script src="js/utiles.js"></script>
 <script src="js/buscar.js"></script>
 <script src="js/inicio.js"></script>
@@ -138,8 +140,6 @@
 <script src="js/google-config.js"></script>
 <script src="js/cuenta.js"></script>
 <script src="js/saldo.js"></script>
-<script src="js/trazados.js"></script>
-<script src="js/rutas.js"></script>
 <script src="js/seguimiento.js"></script>
 <script src="js/proximo.js"></script>
 <script src="js/favoritos.js"></script>

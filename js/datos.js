@@ -83,4 +83,27 @@ const TARIFAS = [
   ["Adulto mayor", 650],
   ["Estudiante", 430],
 ];
+// Feriados nacionales de Chile en que corre el horario de domingo. Agregar los de cada año.
+const FESTIVOS = [
+  "2026-12-25",
+  "2027-01-01",
+  "2027-03-26",
+  "2027-03-27",
+  "2027-05-01",
+  "2027-05-21",
+  "2027-06-21",
+  "2027-06-28",
+  "2027-07-16",
+  "2027-08-15",
+  "2027-09-17",
+  "2027-09-18",
+  "2027-09-19",
+  "2027-10-11",
+  "2027-10-31",
+  "2027-11-01",
+  "2027-12-08",
+  "2027-12-25",
+];
+// Velocidad promedio supuesta del bus, en km por hora, contando las detenciones.
+const VELOCIDAD = 30;
 const D = ["Lunes a viernes", "Sábado", "Domingo o festivo"];
