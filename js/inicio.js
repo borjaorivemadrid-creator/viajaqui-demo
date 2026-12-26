@@ -33,6 +33,7 @@ function mostrar(id, atras) {
     avisar("");
     document.querySelector("main").dataset.paso = atras ? "atras" : "adelante";
   }
+  if (id == "seg") copiarViaje();
   pantalla = id;
   for (const s of document.querySelectorAll("section")) s.hidden = s.id != id;
   $("fab").hidden = id != "inicio";

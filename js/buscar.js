@@ -48,7 +48,7 @@ function show() {
   <span class="big">${x.m == null ? sinBuses(x, a) : (x.off ? "Llega a " : "Sale de ") + a + " a las " + hm(x.m)}</span>
   
   <p>${x.m == null ? "" : `<b>Llegas a ${b} a las ${hm(x.m + 3 * x.largo)}.</b> `}El viaje demora unos ${3 * x.largo} min.</p>
-  <p>Desde ${x.paraderos[0][0]}. Primer bus ${x.h[0]}, último ${x.h[1]}. Cada ${x.h[2]}${x.h[3] ? " a " + x.h[3] : ""} min.</p><button type="button" data-t="${x.r.n}|${x.s}" data-i="${x.i}">Seguir este bus</button></article>${x.m == null ? "" : `<details><summary><span class="chip">${x.r.n}</span> Siguiente bus</summary><div>${x.n == null ? "Es el último bus del día." : (x.off ? "Llega a " : "Sale de ") + a + " a las " + hm(x.n)}</div></details>`}`,
+  <p>Desde ${x.paraderos[0][0]}. Primer bus ${x.h[0]}, último ${x.h[1]}. Cada ${x.h[2]}${x.h[3] ? " a " + x.h[3] : ""} min.</p><button type="button" data-t="${x.r.n}|${x.s}">Seguir este bus</button></article>${x.m == null ? "" : `<details><summary><span class="chip">${x.r.n}</span> Siguiente bus</summary><div>${x.n == null ? "Es el último bus del día." : (x.off ? "Llega a " : "Sale de ") + a + " a las " + hm(x.n)}</div></details>`}`,
     )
     .join("");
 }

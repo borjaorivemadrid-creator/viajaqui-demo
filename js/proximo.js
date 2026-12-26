@@ -2,23 +2,24 @@
 
 const corto = (s) => s.replace("Tottus Chamisero", "Tottus");
 // Bus que llega primero para ir de "a" a "b". Si hoy no quedan, "llega" no tiene valor.
-function busDe([a, b]) {
+// Con "id" (por ejemplo "R232|1") solo mira ese recorrido y dirección.
+function busDe([a, b], id) {
   const d = new Date(),
     ahora = d.getHours() * 60 + d.getMinutes();
   return opciones(a, b)
-    .map(({ r, s, i, horario }) => {
-      const off = 3 * i,
-        llega = next(horario[tipoDia(d.getDay())], ahora, off)[0];
+    .map((x) => {
+      const llega = next(x.horario[tipoDia(d.getDay())], ahora, 3 * x.i)[0];
       return {
-        recorrido: r.n + "|" + s,
-        parada: i,
-        n: r.n,
+        ...x,
+        n: x.r.n,
+        id: x.r.n + "|" + x.s,
         llega,
         faltan: llega - ahora,
-        manana: manana(horario, i),
+        manana: manana(x.horario, x.i),
       };
     })
-    .sort((x, y) => (x.llega ?? 9999) - (y.llega ?? 9999))[0];
+    .filter((x) => !id || x.id == id)
+    .sort((x, y) => (x.llega ?? 9999 + x.manana) - (y.llega ?? 9999 + y.manana))[0];
 }
 function pintarProximo() {
   const bus = pred && busDe(pred);
@@ -52,11 +53,7 @@ function pintarProximo() {
 $("proximo").onclick = () => {
   const bus = pred && busDe(pred);
   if (!bus) return abrir(favs.length ? "fav" : "buscar");
-  if ($("sr").value != bus.recorrido || $("sp").value != bus.parada) {
-    $("sr").value = bus.recorrido;
-    $("sr").onchange();
-    setRoute(pred[0], bus.parada);
-  }
+  seguir(...pred);
   abrir("seg");
 };
 setInterval(pintarProximo, 15000);

@@ -32,6 +32,7 @@ const etiqueta = (lista, i) => lista[i] + (lista.indexOf(lista[i]) < i ? " (segu
 // Si el bus pasa dos veces por un paradero, se elige el viaje más corto.
 function opciones(a, b) {
   const lista = [];
+  if (a == b) return lista;
   for (const r of R)
     for (const s of ["1", "0"]) {
       const l = nombres(r, s);

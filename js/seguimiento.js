@@ -6,9 +6,11 @@ let path = [],
   aviso = false,
   timer,
   sim = null;
-for (const r of R)
-  for (const s of ["1", "0"])
-    $("sr").add(new Option(r.n + " → " + r.sentidos[s].hacia, r.n + "|" + s));
+// Viaje que se sigue: recorrido, dirección, dónde se sube uno y cuántos paraderos dura.
+// "fijo" es el recorrido y dirección elegidos a mano en "Arma tu viaje", si los hay.
+let viaje = null,
+  fijo = null;
+for (const id of ["sp", "sd"]) $(id).replaceChildren(...all.map((s) => new Option(s)));
 const AZUL = "#1a73e8";
 let map,
   layer,
@@ -44,47 +46,68 @@ if (window.L) {
   }).observe($("map"));
 } else $("map").textContent = "No se pudo cargar el mapa. Revisa tu conexión.";
 function fit() {
-  if (map && path.length) map.fitBounds(rutas[$("sr").value].linea, { padding: [20, 20] });
+  if (map && viaje) map.fitBounds(rutas[viaje.id].linea, { padding: [20, 20] });
 }
-function draw(me) {
-  const [n, o] = $("sr").value.split("|");
-  fondo.setLatLngs(rutas[$("sr").value].linea);
+function draw(me, destino) {
+  const lugares = viaje.paraderos;
+  fondo.setLatLngs(rutas[viaje.id].linea);
   layer.clearLayers();
-  R.find((r) => r.n == n).sentidos[o].paraderos.forEach(([, lat, lng], i) => {
-    const mio = i == me;
+  lugares.forEach(([, lat, lng], i) => {
+    const mio = i == me,
+      fin = i == destino,
+      // El rótulo del que está más al norte va arriba y el otro abajo, para que no se tapen.
+      norte = lat >= lugares[mio ? destino : me][1];
     L.circleMarker([lat, lng], {
-      radius: mio ? 9 : 5,
-      color: mio ? "#d93025" : AZUL,
+      radius: mio || fin ? 9 : 5,
+      color: mio ? "#d93025" : fin ? "#188038" : AZUL,
       fillColor: "#fff",
       fillOpacity: 1,
       weight: 3,
     })
       .addTo(layer)
-      .bindTooltip(mio ? "Tu paradero" : etiqueta(path, i), {
-        permanent: mio,
-        direction: mio ? "auto" : "top",
-        offset: mio ? [18, 0] : [0, 0],
+      .bindTooltip(mio ? "Tu paradero" : fin ? "Tu destino" : etiqueta(path, i), {
+        permanent: mio || fin,
+        direction: (mio || fin) && !norte ? "bottom" : "top",
+        offset: mio || fin ? [0, norte ? -8 : 8] : [0, 0],
       });
   });
 }
+// Sin viaje posible: se explica por qué y se limpia el mapa.
+function sinViaje() {
+  $("ebus").hidden = $("edest").hidden = $("linea").hidden = true;
+  $("eta").textContent =
+    $("sp").value == $("sd").value
+      ? "Elige un destino distinto de tu paradero"
+      : "No hay un bus directo para ese viaje";
+  drawn = "";
+  if (map) for (const l of [fondo, hecho, marca]) l.remove();
+  if (map) layer.clearLayers();
+}
 function track() {
-  const [n, o] = $("sr").value.split("|"),
-    { hacia, horario: h } = R.find((q) => q.n == n).sentidos[o],
-    d = new Date();
-  const now = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
-  const me = +$("sp").value,
-    arr = next(h[tipoDia(d.getDay())], now, me * 3)[0];
+  // Se sigue el bus que pasa primero; durante la simulación no se cambia de bus.
+  if (sim == null) viaje = busDe([$("sp").value, $("sd").value], fijo) || null;
+  if (!viaje) return sinViaje();
+  path = nombres(viaje.r, viaje.s);
+  const d = new Date(),
+    now = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60,
+    { i: me, largo, llega: arr, hacia } = viaje,
+    destino = me + largo,
+    lugar = path[destino];
   let run = arr != null && now >= arr - me * 3,
     pos = run ? (now - (arr - me * 3)) / 3 : 0,
-    left = arr == null ? null : Math.ceil(arr - now);
+    left = arr == null ? null : Math.max(0, Math.ceil(arr - now));
   // El aviso salta a los 6 minutos, o a un paradero de distancia en la simulación.
   let cerca = run && left <= 6,
     texto =
       arr == null
-        ? "Hoy ya no quedan buses. Mañana pasa por " + path[me] + " a las " + hm(manana(h, me))
+        ? "Hoy ya no quedan buses. Mañana pasa por " + path[me] + " a las " + hm(viaje.manana)
         : left <= 0
           ? "Tu bus está en el paradero"
-          : "El bus llegará a las " + hm(arr) + " (en " + left + " min)";
+          : "El bus llegará a las " + hm(arr) + " (en " + left + " min)",
+    texto2 =
+      arr == null
+        ? "Llegarías a " + lugar + " a las " + hm(viaje.manana + 3 * largo) + "."
+        : `Llegas a ${lugar} a las ${hm(arr + 3 * largo)}, en ${left + 3 * largo} min.`;
   if (sim != null) {
     run = true;
     const s = (Date.now() - sim) / 1000,
@@ -95,7 +118,8 @@ function track() {
       pintarSimular();
     }
     pos = Math.min(s / SEG_TRAMO, path.length - 1);
-    const seg = Math.ceil(me * SEG_TRAMO - s);
+    const seg = Math.ceil(me * SEG_TRAMO - s),
+      segFin = Math.ceil(destino * SEG_TRAMO - s);
     cerca = seg > 0 && seg <= SEG_TRAMO;
     texto =
       "SIMULACIÓN: " +
@@ -105,9 +129,20 @@ function track() {
           ? "el bus llega en " + seg + " s"
           : pos < me + 0.25
             ? "el bus está en tu paradero"
-            : "el bus ya pasó por tu paradero");
+            : segFin > 0
+              ? "vas en camino"
+              : "llegaste a " + lugar);
+    texto2 = segFin > 0 ? "Llegas a " + lugar + " en " + segFin + " s." : "";
   }
-  if ($("eta").textContent != texto) $("eta").textContent = texto;
+  $("ebus").hidden = $("linea").hidden = false;
+  $("edest").hidden = !texto2;
+  for (const [id, t] of [
+    ["elinea", viaje.n],
+    ["ehacia", "Dirección " + hacia],
+    ["eta", texto],
+    ["edest", texto2],
+  ])
+    if ($(id).textContent != t) $(id).textContent = t;
   if (aviso && cerca) {
     $("smsg").textContent = "🔔 Tu bus está cerca.";
     aviso = false;
@@ -116,19 +151,19 @@ function track() {
     } catch (e) {}
   }
   if (map) {
-    const key = $("sr").value + "|" + me;
+    const key = [viaje.id, me, destino].join("|");
     if (key != drawn) {
-      draw(me);
+      draw(me, destino);
       fit();
       // Las líneas van después de encuadrar el mapa, y los paraderos encima de ellas.
       for (const l of [fondo, hecho]) l.addTo(map);
       layer.eachLayer((l) => l.bringToFront());
-      layer.getLayers()[me].bringToFront();
+      for (const i of [destino, me]) layer.getLayers()[i].bringToFront();
       drawn = key;
     }
     const hay = arr != null || sim != null;
     hay ? marca.addTo(map) : marca.remove();
-    const ruta = rutas[$("sr").value],
+    const ruta = rutas[viaje.id],
       m = avance(ruta, Math.min(pos, path.length - 1));
     hecho.setLatLngs(hay ? recorrido(ruta, m) : []);
     if (hay) {
@@ -137,13 +172,13 @@ function track() {
     }
   }
   const at = run ? Math.min(Math.round(pos), path.length - 1) : -1;
-  // Los paraderos en orden, con el bus y tu paradero marcados.
+  // Los paraderos en orden, con el bus, tu paradero y tu destino marcados.
   const lista =
     `<h2>Dirección ${hacia}</h2>` +
     path
       .map(
         (_, i) =>
-          `<p${i == at ? ' class="aqui"' : ""}>${i == at ? "🚌" : "●"} ${etiqueta(path, i)}${i == me ? " (tu paradero)" : ""}</p>`,
+          `<p${i == at ? ' class="aqui"' : ""}>${i == at ? "🚌" : "●"} ${etiqueta(path, i)}${i == me ? " (tu paradero)" : i == destino ? " (tu destino)" : ""}</p>`,
       )
       .join("");
   if (lista != listaPrevia) $("linea").innerHTML = listaPrevia = lista;
@@ -162,6 +197,7 @@ function pintarSimular() {
 }
 pintarSimular();
 $("simular").onclick = () => {
+  if (!viaje) return;
   sim = sim == null || terminada ? Date.now() : null;
   terminada = false;
   restart();
@@ -189,27 +225,29 @@ function restart() {
   track();
   if (!terminada) timer = setInterval(track, sim == null ? 2000 : 100);
 }
-// "i" indica cuál de las dos pasadas es, cuando el bus pasa dos veces por el paradero.
-function setRoute(stop, i) {
-  const [n, o] = $("sr").value.split("|");
-  path = nombres(
-    R.find((r) => r.n == n),
-    o,
-  );
-  $("sp").replaceChildren(...path.map((_, k) => new Option(etiqueta(path, k), k)));
-  $("sp").value = i ?? Math.max(0, path.indexOf(stop));
+// El viaje es uno solo: el mismo de "Arma tu viaje". "id" fija un recorrido y dirección.
+function seguir(a, b, id = null) {
+  $("a").value = $("sp").value = a;
+  $("b").value = $("sd").value = b;
+  show();
+  fijo = id;
+  sim = null;
+  terminada = false;
+  pintarSimular();
   restart();
 }
-$("sr").onchange = () =>
-  ((sim = null), (terminada = false), pintarSimular(), 0) || setRoute(path[$("sp").value]);
-$("sp").onchange = restart;
+for (const id of ["sp", "sd"]) $(id).onchange = () => seguir($("sp").value, $("sd").value);
+// Al abrir la pantalla se copia el viaje armado, si cambió.
+function copiarViaje() {
+  const a = $("a").value,
+    b = $("b").value;
+  if (a != $("sp").value || b != $("sd").value) seguir(a, b);
+}
 $("out").addEventListener("click", (e) => {
-  const t = e.target.dataset.t;
-  if (!t) return;
-  $("sr").value = t;
-  setRoute($("a").value, e.target.dataset.i);
-  document.querySelector("[data-s=seg]").click();
-  scrollTo(0, 0);
+  const id = e.target.dataset.t;
+  if (!id) return;
+  seguir($("a").value, $("b").value, id);
+  abrir("seg");
 });
 $("avisar").onclick = () => {
   aviso = true;
