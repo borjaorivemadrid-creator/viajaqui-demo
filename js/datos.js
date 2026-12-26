@@ -1,4 +1,4 @@
-// Datos de la demo: recorridos, horarios, coordenadas y avisos.
+// Datos de la demo: recorridos, horarios y coordenadas.
 // Para cambiar horarios o paraderos, edita solo este archivo.
 // Horario: [primer bus, último bus, frecuencia en min, frecuencia fuera de punta (opcional)]
 // y cada lista va en orden: lunes a viernes, sábado, domingo o festivo.
@@ -78,32 +78,3 @@ const R = [
   },
 ];
 const D = ["Lunes a viernes", "Sábado", "Domingo o festivo"];
-const AVISOS = [
-  [
-    "R232",
-    "Desvío temporal",
-    "Trabajos en la vía: algunos paraderos podrían cambiar.",
-    "23/12/2026 · 08:45",
-  ],
-  ["R230", "Atraso estimado", "Salidas con 10 minutos de retraso.", "23/12/2026 · 07:20"],
-  [
-    "General",
-    "Horario de festivo",
-    "El 25 de diciembre revisa el horario de festivos.",
-    "22/12/2026 · 18:00",
-  ],
-  ["R232", "Alta demanda", "Buses con mayor ocupación en hora punta.", "22/12/2026 · 07:55"],
-  [
-    "R230",
-    "Paradero provisorio",
-    "El paradero Esmeralda se traslada unos metros.",
-    "21/12/2026 · 12:10",
-  ],
-  [
-    "R232",
-    "Servicio normalizado",
-    "El recorrido vuelve a su trazado habitual.",
-    "20/12/2026 · 16:30",
-  ],
-  ["General", "Recuerda tu saldo", "Revisa tu saldo antes de subir.", "19/12/2026 · 09:00"],
-];

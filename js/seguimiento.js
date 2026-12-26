@@ -3,6 +3,7 @@
 // Simulación de administrador: segundos por tramo entre paraderos.
 const SEG_TRAMO = 8;
 let path = [],
+  aviso = false,
   timer,
   sim = null;
 for (const r of R)
@@ -76,12 +77,14 @@ function track() {
   let run = arr != null && now >= arr - me * 3,
     pos = run ? (now - (arr - me * 3)) / 3 : 0,
     left = arr == null ? null : Math.ceil(arr - now);
-  let texto =
-    arr == null
-      ? "Hoy ya no quedan buses. Mañana pasa por " + path[me] + " a las " + hm(manana(h, me))
-      : left <= 0
-        ? "Tu bus está en el paradero"
-        : "El bus llegará a las " + hm(arr) + " (en " + left + " min)";
+  // El aviso salta a los 6 minutos, o a un paradero de distancia en la simulación.
+  let cerca = run && left <= 6,
+    texto =
+      arr == null
+        ? "Hoy ya no quedan buses. Mañana pasa por " + path[me] + " a las " + hm(manana(h, me))
+        : left <= 0
+          ? "Tu bus está en el paradero"
+          : "El bus llegará a las " + hm(arr) + " (en " + left + " min)";
   if (sim != null) {
     run = true;
     const s = (Date.now() - sim) / 1000,
@@ -93,6 +96,7 @@ function track() {
     }
     pos = Math.min(s / SEG_TRAMO, path.length - 1);
     const seg = Math.ceil(me * SEG_TRAMO - s);
+    cerca = seg > 0 && seg <= SEG_TRAMO;
     texto =
       "SIMULACIÓN: " +
       (terminada
@@ -104,6 +108,13 @@ function track() {
             : "el bus ya pasó por tu paradero");
   }
   if ($("eta").textContent != texto) $("eta").textContent = texto;
+  if (aviso && cerca) {
+    $("smsg").textContent = "🔔 Tu bus está cerca.";
+    aviso = false;
+    try {
+      navigator.vibrate(300);
+    } catch (e) {}
+  }
   if (map) {
     const key = $("sr").value + "|" + me;
     if (key != drawn) {
@@ -160,6 +171,7 @@ $("full").onclick = () => {
 };
 cerrar.onclick = () => history.back();
 function restart() {
+  aviso = false;
   $("smsg").textContent = "";
   clearInterval(timer);
   track();
@@ -190,5 +202,11 @@ $("out").addEventListener("click", (e) => {
   document.querySelector("[data-s=seg]").click();
   scrollTo(0, 0);
 });
-$("lleno").onclick = () =>
-  ($("smsg").textContent = "Gracias. Reporte de bus lleno registrado (simulado).");
+$("avisar").onclick = () => {
+  aviso = true;
+  $("smsg").textContent =
+    sim == null
+      ? "Te avisaremos en esta pantalla cuando falten 6 minutos."
+      : "Te avisaremos en esta pantalla cuando el bus simulado esté por llegar.";
+  track();
+};
