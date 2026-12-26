@@ -17,19 +17,34 @@ $("cargar").onclick = () => {
   save();
   paint();
 };
+for (const [tipo, valor] of TARIFAS) $("tarifa").add(new Option(tipo + " · " + fmt(valor)));
+const tarifa = () => TARIFAS[$("tarifa").selectedIndex];
+const pintarPago = () =>
+  ($("pay").textContent = "Pagar " + fmt(tarifa()[1]) + " con mi saldo (simulado)");
+$("tarifa").onchange = () => {
+  $("rec").hidden = $("pase").hidden = true;
+  pintarPago();
+};
+pintarPago();
 $("pay").onclick = () => {
   const p = me(),
-    m = Number($("valor").value),
+    [tipo, valor] = tarifa(),
     r = $("rec");
   r.hidden = false;
+  $("pase").hidden = true;
   if (!p)
     return (r.textContent = "Primero inicia sesión o prueba sin cuenta: toca Ingresar, arriba.");
-  if (!Number.isInteger(m) || m <= 0) return (r.textContent = "Escribe un valor válido.");
-  if (m > p.bal) return (r.textContent = "Saldo insuficiente. Carga en Mi saldo desde el menú.");
-  p.bal -= m;
+  if (valor > p.bal)
+    return (r.textContent = "Saldo insuficiente. Carga en Mi saldo desde el menú.");
+  p.bal -= valor;
   const d = stamp();
-  p.hist.unshift(["Pago de pasaje", -m, d]);
+  p.hist.unshift(["Pasaje " + tipo.toLowerCase(), -valor, d]);
   save();
   paint();
-  r.textContent = "✓ Pago simulado de " + fmt(m) + " · " + d;
+  r.textContent = "✓ Pago simulado listo.";
+  // El pasaje de ejemplo, como se mostraría al subir al bus.
+  $("ptipo").textContent = tipo + " · " + fmt(valor);
+  $("pfecha").textContent = d;
+  $("pase").hidden = false;
+  $("pase").scrollIntoView({ behavior: "smooth", block: "center" });
 };

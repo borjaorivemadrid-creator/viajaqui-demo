@@ -77,7 +77,7 @@ function paint() {
 const avisar = (t) => document.querySelectorAll(".aviso").forEach((x) => (x.textContent = t));
 function elegir(i) {
   db.cur = i;
-  $("rec").hidden = true;
+  $("rec").hidden = $("pase").hidden = true;
   $("msg").textContent = "";
   avisar("");
   save();

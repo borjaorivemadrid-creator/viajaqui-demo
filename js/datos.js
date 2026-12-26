@@ -1,4 +1,4 @@
-// Datos de la demo: recorridos, horarios y coordenadas.
+// Datos de la demo: recorridos, horarios, tarifas y coordenadas.
 // Para cambiar horarios o paraderos, edita solo este archivo.
 // Horario: [primer bus, último bus, frecuencia en min, frecuencia fuera de punta (opcional)]
 // y cada lista va en orden: lunes a viernes, sábado, domingo o festivo.
@@ -76,5 +76,11 @@ const R = [
       },
     },
   },
+];
+// Tarifas publicadas en viajaqui.cl/colina, vistas el 25 de diciembre de 2026.
+const TARIFAS = [
+  ["General", 1500],
+  ["Adulto mayor", 650],
+  ["Estudiante", 430],
 ];
 const D = ["Lunes a viernes", "Sábado", "Domingo o festivo"];

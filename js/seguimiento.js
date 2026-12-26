@@ -92,7 +92,7 @@ function track() {
     if (s >= fin && !terminada) {
       terminada = true;
       clearInterval(timer);
-      $("simular").textContent = "Admin: simular de nuevo";
+      pintarSimular();
     }
     pos = Math.min(s / SEG_TRAMO, path.length - 1);
     const seg = Math.ceil(me * SEG_TRAMO - s);
@@ -149,11 +149,23 @@ function track() {
   if (lista != listaPrevia) $("linea").innerHTML = listaPrevia = lista;
 }
 $("centrar").onclick = fit;
+// Botón chico de la simulación, abajo a la izquierda. "\uFE0E" evita que se vea como emoji.
+function pintarSimular() {
+  const [icono, nombre] = terminada
+    ? ["↻", "Simular de nuevo"]
+    : sim == null
+      ? ["▶", "Simular salida del bus"]
+      : ["■", "Detener simulación"];
+  $("simular").textContent = icono + "\uFE0E";
+  $("simular").title = nombre;
+  $("simular").setAttribute("aria-label", nombre);
+}
+pintarSimular();
 $("simular").onclick = () => {
   sim = sim == null || terminada ? Date.now() : null;
   terminada = false;
   restart();
-  $("simular").textContent = sim == null ? "Admin: simular salida del bus" : "Detener simulación";
+  pintarSimular();
 };
 const cerrar = document.createElement("button");
 cerrar.id = "cerrar";
@@ -189,10 +201,7 @@ function setRoute(stop, i) {
   restart();
 }
 $("sr").onchange = () =>
-  ((sim = null),
-  (terminada = false),
-  ($("simular").textContent = "Admin: simular salida del bus"),
-  0) || setRoute(path[$("sp").value]);
+  ((sim = null), (terminada = false), pintarSimular(), 0) || setRoute(path[$("sp").value]);
 $("sp").onchange = restart;
 $("out").addEventListener("click", (e) => {
   const t = e.target.dataset.t;

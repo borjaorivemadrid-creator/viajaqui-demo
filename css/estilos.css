@@ -518,7 +518,50 @@ nav button {
   margin-top: 24px;
 }
 
+.sobre {
+  margin-top: 20px;
+}
+.sobre p {
+  padding: 0 16px;
+}
+.sobre p:last-child {
+  padding-bottom: 12px;
+}
+
+/* Pasaje de ejemplo */
+#pase {
+  text-align: center;
+}
+#pase svg {
+  display: block;
+  width: 200px;
+  margin: 12px auto;
+  border-radius: 14px;
+}
+
 /* Seguir mi bus */
+#simular {
+  position: fixed;
+  left: 16px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  z-index: 1;
+  width: 40px;
+  min-height: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #082033;
+  font-size: 15px;
+  line-height: 40px;
+  box-shadow: 0 3px 12px #0006;
+}
+/* Con el mapa en pantalla completa queda encima del mapa. */
+body:has(#map.full) #simular {
+  z-index: 1001;
+}
 .leyenda {
   display: flex;
   align-items: center;

@@ -36,10 +36,11 @@ function mostrar(id, atras) {
   pantalla = id;
   for (const s of document.querySelectorAll("section")) s.hidden = s.id != id;
   $("fab").hidden = id != "inicio";
+  $("simular").hidden = id != "seg";
   $("volver").hidden = id == "inicio" || id == "bienvenida";
   $("menu").hidden = $("yo").hidden = puerta;
-  // En Inicio basta la nota corta; el detalle queda en las demás pantallas.
-  $("notas").hidden = puerta || id == "inicio";
+  // Inicio tiene su propia nota, y el detalle está en Perfil.
+  $("notas").hidden = puerta || id == "inicio" || id == "perfil";
   document.querySelector("header").hidden = id == "bienvenida";
   $("nav").hidden = true;
   $("menu").setAttribute("aria-expanded", false);
