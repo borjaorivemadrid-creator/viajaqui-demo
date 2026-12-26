@@ -53,7 +53,8 @@ function pintarProximo() {
 $("proximo").onclick = () => {
   const bus = pred && busDe(pred);
   if (!bus) return abrir(favs.length ? "fav" : "buscar");
-  seguir(...pred);
+  // Si ya vas en ese viaje, no se interrumpe.
+  if (!abordo || !igual([$("sp").value, $("sd").value], pred)) seguir(...pred);
   abrir("seg");
 };
 setInterval(pintarProximo, 15000);

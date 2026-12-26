@@ -9,7 +9,40 @@ let path = [],
 // Viaje que se sigue: recorrido, dirección, dónde se sube uno y cuántos paraderos dura.
 // "fijo" es el recorrido y dirección elegidos a mano en "Arma tu viaje", si los hay.
 let viaje = null,
-  fijo = null;
+  fijo = null,
+  abordo = null;
+// Mientras no se use el GPS, si el bus pasa por tu paradero con esta pantalla abierta se supone
+// que lo tomaste: "abordo" guarda ese viaje hasta un poco después de llegar al destino.
+const ABORDO = "viajaqui-abordo",
+  ESPERA_FIN = 3;
+const minutoDe = (d) => d.getHours() * 60 + d.getMinutes();
+const sigueViaje = (v) =>
+  v.dia == new Date().toDateString() && minutoDe(new Date()) < v.llega + 3 * v.largo + ESPERA_FIN;
+function subir(v) {
+  abordo = v;
+  try {
+    if (v)
+      localStorage.setItem(
+        ABORDO,
+        JSON.stringify({
+          a: $("sp").value,
+          b: $("sd").value,
+          id: v.id,
+          llega: v.llega,
+          dia: v.dia,
+        }),
+      );
+    else localStorage.removeItem(ABORDO);
+  } catch (e) {}
+}
+function elegirBus() {
+  if (abordo && !sigueViaje(abordo)) subir(null);
+  if (!abordo && viaje?.llega != null && pantalla == "seg")
+    if (minutoDe(new Date()) > viaje.llega && sigueViaje(viaje)) subir(viaje);
+  if (abordo) return abordo;
+  const bus = busDe([$("sp").value, $("sd").value], fijo);
+  return bus ? { ...bus, dia: new Date().toDateString() } : null;
+}
 for (const id of ["sp", "sd"]) $(id).replaceChildren(...all.map((s) => new Option(s)));
 const AZUL = "#1a73e8";
 let map,
@@ -74,7 +107,7 @@ function draw(me, destino) {
 }
 // Sin viaje posible: se explica por qué y se limpia el mapa.
 function sinViaje() {
-  $("ebus").hidden = $("edest").hidden = $("linea").hidden = true;
+  $("ebus").hidden = $("edest").hidden = $("linea").hidden = $("perdido").hidden = true;
   $("eta").textContent =
     $("sp").value == $("sd").value
       ? "Elige un destino distinto de tu paradero"
@@ -85,7 +118,7 @@ function sinViaje() {
 }
 function track() {
   // Se sigue el bus que pasa primero; durante la simulación no se cambia de bus.
-  if (sim == null) viaje = busDe([$("sp").value, $("sd").value], fijo) || null;
+  if (sim == null) viaje = elegirBus();
   if (!viaje) return sinViaje();
   path = nombres(viaje.r, viaje.s);
   const d = new Date(),
@@ -97,7 +130,7 @@ function track() {
     pos = run ? (now - (arr - me * 3)) / 3 : 0,
     left = arr == null ? null : Math.max(0, Math.ceil(arr - now));
   // El aviso salta a los 6 minutos, o a un paradero de distancia en la simulación.
-  let cerca = run && left <= 6,
+  let cerca = run && !abordo && left <= 6,
     texto =
       arr == null
         ? "Hoy ya no quedan buses. Mañana pasa por " + path[me] + " a las " + hm(viaje.manana)
@@ -108,6 +141,14 @@ function track() {
       arr == null
         ? "Llegarías a " + lugar + " a las " + hm(viaje.manana + 3 * largo) + "."
         : `Llegas a ${lugar} a las ${hm(arr + 3 * largo)}, en ${left + 3 * largo} min.`;
+  if (abordo) {
+    const falta = Math.max(0, Math.ceil(arr + 3 * largo - now));
+    pos = Math.min(pos, destino);
+    texto = falta ? "Vas en camino a " + lugar : "Llegaste a " + lugar;
+    texto2 = falta ? `Llegas a las ${hm(arr + 3 * largo)}, en ${falta} min.` : "";
+  }
+  $("perdido").hidden = !abordo || sim != null || !texto2;
+  $("avisar").hidden = !!abordo && sim == null;
   if (sim != null) {
     run = true;
     const s = (Date.now() - sim) / 1000,
@@ -231,12 +272,34 @@ function seguir(a, b, id = null) {
   $("b").value = $("sd").value = b;
   show();
   fijo = id;
+  viaje = null;
+  subir(null);
   sim = null;
   terminada = false;
   pintarSimular();
   restart();
 }
 for (const id of ["sp", "sd"]) $(id).onchange = () => seguir($("sp").value, $("sd").value);
+$("perdido").onclick = () => {
+  viaje = null;
+  subir(null);
+  restart();
+};
+// Si la app se cerró durante el viaje, al abrirla se retoma.
+function retomar() {
+  try {
+    const g = JSON.parse(localStorage.getItem(ABORDO)),
+      bus = g && busDe([g.a, g.b], g.id),
+      v = bus && { ...bus, llega: g.llega, dia: g.dia };
+    if (!v || !sigueViaje(v)) return false;
+    seguir(g.a, g.b, g.id);
+    subir(v);
+    restart();
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
 // Al abrir la pantalla se copia el viaje armado, si cambió.
 function copiarViaje() {
   const a = $("a").value,
