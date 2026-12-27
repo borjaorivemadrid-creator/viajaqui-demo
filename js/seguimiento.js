@@ -71,6 +71,8 @@ if (window.L) {
       iconSize: [34, 34],
     }),
   });
+  // Mientras el bus no sale, un rótulo al lado dice a qué hora parte.
+  marca.bindTooltip("", { permanent: true, direction: "auto", offset: [20, 0] });
   new ResizeObserver(() => {
     if ($("map").clientWidth) {
       map.invalidateSize();
@@ -202,17 +204,20 @@ function track() {
       for (const i of [destino, me]) layer.getLayers()[i].bringToFront();
       drawn = key;
     }
-    const hay = arr != null || sim != null;
-    hay ? marca.addTo(map) : marca.remove();
+    // El bus está siempre en el mapa: en el punto que le toca por horario o, si aún no sale,
+    // en el primer paradero.
+    marca.addTo(map);
     const ruta = rutas[viaje.id],
       m = avance(ruta, Math.min(pos, path.length - 1));
-    hecho.setLatLngs(hay ? recorrido(ruta, m) : []);
-    if (hay) {
-      marca.setLatLng(puntoEn(ruta, m).punto).setOpacity(run ? 1 : 0.6);
-      marca.getElement().querySelector(".flecha").style.transform = `rotate(${rumbo(ruta, m)}deg)`;
-    }
+    hecho.setLatLngs(recorrido(ruta, m));
+    marca.setLatLng(puntoEn(ruta, m).punto);
+    marca.getElement().querySelector(".flecha").style.transform = `rotate(${rumbo(ruta, m)}deg)`;
+    const rotulo =
+      arr == null ? "Mañana a las " + hm(viaje.manana - espera) : "Sale a las " + hm(arr - espera);
+    if (marca.getTooltip().getContent() != rotulo) marca.setTooltipContent(rotulo);
+    run ? marca.closeTooltip() : marca.openTooltip();
   }
-  const at = run ? Math.min(Math.round(pos), path.length - 1) : -1;
+  const at = Math.min(Math.round(pos), path.length - 1);
   // Los paraderos en orden, con el bus, tu paradero y tu destino marcados.
   const lista =
     `<h2>Dirección ${hacia}</h2>` +
