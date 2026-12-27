@@ -38,8 +38,8 @@ const PIEDRA_ROJA = [
 ];
 // Los mismos, de vuelta: donde la avenida tiene dos calzadas, van al frente (ubicación estimada).
 const DESDE_PIEDRA_ROJA = [
-  ["Canquén", -33.258637, -70.642875],
-  ["La Fuente", -33.2589803, -70.6266712],
+  ["Canquén", -33.258809, -70.642701],
+  ["La Fuente", -33.259047, -70.627035],
   ["Los Portones", -33.260248, -70.626721],
   ["Laguna Piedra Roja", -33.279532, -70.628875],
   ["Hacienda de Chicureo", -33.282955, -70.643391],
